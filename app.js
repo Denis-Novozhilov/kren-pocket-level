@@ -1,0 +1,232 @@
+import { fromOrientation, fromMotion, planeReading, longEdge, edgeReading, demoPoint, clamp } from './geometry.mjs';
+import { createGauge } from './gauge.mjs';
+
+const $ = id => document.getElementById(id);
+const canvas = $('dial'), gauge = createGauge(canvas);
+const modeButtons = [...document.querySelectorAll('[data-mode]')];
+const storageKey = 'kren-level-reference-v1';
+const zero = () => ({ plane:null, edge:null });
+function loadZero() {
+  const result=zero();
+  try {
+    const saved=JSON.parse(localStorage.getItem(storageKey));
+    const p=saved?.plane;
+    if(p && [p.x,p.y,p.z].every(Number.isFinite) && Math.abs(Math.hypot(p.x,p.y,p.z)-1)<.001) result.plane=p;
+    if(Number.isFinite(saved?.edge) && Math.abs(saved.edge)<=90) result.edge=saved.edge;
+  } catch { /* Storage is optional in private browsing. */ }
+  return result;
+}
+const realZero=loadZero();
+let demoZero=zero(), demoAngles={x:3.4,y:1.6};
+let mode='plane', status='idle', raw=null, permissionGranted=false;
+let receivedOrientation=false, readTimer=0, requestId=0, readingFrame=0, lastFeedback='', feedbackTimer=0;
+let installPrompt=null, sourceBeforeDemo='idle';
+const orientationAPI=window.DeviceOrientationEvent;
+const motionAPI=window.DeviceMotionEvent;
+const needsGesture=typeof orientationAPI?.requestPermission==='function';
+const canUseMotion=!!motionAPI && typeof motionAPI.requestPermission!=='function';
+const canListen=!!orientationAPI||canUseMotion||('ondeviceorientation' in window);
+const number=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false});
+const format=value=>number.format(Math.abs(value)<.05?0:Math.abs(value));
+const signed=value=>(Math.abs(value)<.05?'':value<0?'−':'+')+format(value);
+const staleReasons={
+  idle:'Ожидание показаний', waiting:'Слегка наклоните телефон', requesting:'Разрешите доступ в браузере',
+  empty:'Нет данных от датчика', denied:'Доступ к датчику закрыт', missing:'Откройте на смартфоне', insecure:'Для датчика нужен HTTPS'
+};
+const statusLabels={
+  idle:'Ожидание',waiting:'Подключение',requesting:'Разрешение',empty:'Нет данных',
+  missing:'Нет датчика',insecure:'Нет доступа',denied:'Нет доступа',live:'Датчик активен',demo:'Демо'
+};
+
+function screenFrame() {
+  const screenInfo=window.screen.orientation;
+  const angle=Number.isFinite(screenInfo?.angle)?screenInfo.angle:Number(window.orientation)||0;
+  const portrait=screenInfo?.type ? screenInfo.type.startsWith('portrait') : matchMedia('(orientation: portrait)').matches;
+  const quarterTurn=Math.abs(angle%180)===90;
+  return { angle, naturalPortrait:quarterTurn?!portrait:portrait };
+}
+function reference(){return status==='demo'?demoZero:realZero;}
+function session(){
+  if(status==='demo')return {point:demoPoint(demoAngles.x,demoAngles.y),angle:0,naturalPortrait:false};
+  return {point:status==='live'?raw:null,...screenFrame()};
+}
+function reading(){
+  const {point,angle,naturalPortrait}=session();
+  if(!point)return null;
+  return mode==='plane'?planeReading(point,reference().plane,angle):edgeReading(point,reference().edge,angle,naturalPortrait);
+}
+function renderReading(){
+  readingFrame=0;
+  const val=reading(), plane=mode==='plane';
+  const good=!!val && Math.abs(val.tilt)<=.5;
+  $('angle').textContent=val?(plane?format(val.tilt):signed(val.tilt)):'—';
+  $('axis-x').textContent=!val?'—':plane?signed(val.x)+'°':format(Math.abs(val.tilt))+'°';
+  $('axis-y').textContent=!val?'—':plane?signed(val.y)+'°':format(90-Math.abs(val.tilt))+'°';
+  const result=lastFeedback||(val?(good?'Ровно':(plane?'Есть наклон':'Отклонение от горизонтали')):staleReasons[status]);
+  if($('result-state').textContent!==result)$('result-state').textContent=result;
+  $('result-state').classList.toggle('good',good||!!lastFeedback);
+  gauge.update(mode,val);
+}
+function scheduleReading(){if(!readingFrame)readingFrame=requestAnimationFrame(renderReading);}
+function sync(){
+  const isDemo=status==='demo', measuring=isDemo||status==='live', plane=mode==='plane';
+  modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)));
+  $('placement').textContent=isDemo?'Демо. Перемещайте пузырёк пальцем или стрелками.':
+      plane?'Положите телефон на поверхность экраном вверх.':'Приложите длинную грань телефона к полке или раме.';
+  $('sensor-state').dataset.kind=status;
+  $('sensor-state').lastElementChild.textContent=statusLabels[status];
+  $('angle-label').textContent=plane?'Угол наклона':'Наклон ребра';
+  $('x-label').innerHTML=plane?'<b>X</b> Поперёк':'Горизонт';
+  $('y-label').innerHTML=plane?'<b>Y</b> Вдоль':'Вертикаль';
+  const busy=status==='waiting'||status==='requesting';
+  const needsHelp=['missing','empty','denied','insecure'].includes(status);
+  $('primary').lastElementChild.textContent=measuring?'Задать ноль':busy?'Подключение…':needsHelp?'Как включить датчик':'Включить датчик';
+  $('primary-icon').setAttribute('href',measuring?'#target-icon':needsHelp?'#help-icon':'#sensor-icon');
+  $('primary').disabled=busy;
+  $('reset').hidden=!measuring||reference()[mode]===null;
+  $('demo').hidden=!needsHelp;
+  $('exit-demo').hidden=!isDemo;
+  canvas.classList.toggle('interactive',isDemo);
+  canvas.tabIndex=isDemo?0:-1;
+  if(isDemo){
+    canvas.removeAttribute('aria-hidden');canvas.setAttribute('role','group');
+    canvas.setAttribute('aria-label','Демо уровня. Меняйте наклон стрелками, касанием или перетаскиванием.');
+  }else{canvas.setAttribute('aria-hidden','true');canvas.removeAttribute('role');}
+  renderReading();
+}
+function feedback(text){
+  clearTimeout(feedbackTimer);lastFeedback=text;
+  if(text)feedbackTimer=setTimeout(()=>{lastFeedback='';renderReading();},1700);
+}
+function saveReference(){
+  if(status==='live'){
+    try{localStorage.setItem(storageKey,JSON.stringify(realZero));}catch{/* Measurement still works. */}
+  }
+}
+function calibrate(){
+  const {point,naturalPortrait}=session();
+  if(!point)return;
+  reference()[mode]=mode==='plane'?{...point}:longEdge(point,naturalPortrait);
+  saveReference();feedback('Ноль задан');sync();
+}
+function accept(point){
+  if(!point||document.hidden||status==='demo')return;
+  raw=point;
+  if(status!=='live'){clearTimeout(readTimer);status='live';sync();}else scheduleReading();
+}
+function onOrientation(e){
+  const point=fromOrientation(e.beta,e.gamma);
+  if(point){receivedOrientation=true;accept(point);}
+}
+function onMotion(e){if(!receivedOrientation)accept(fromMotion(e.accelerationIncludingGravity));}
+function detach(){
+  clearTimeout(readTimer);
+  window.removeEventListener('deviceorientation',onOrientation);
+  window.removeEventListener('deviceorientationabsolute',onOrientation);
+  window.removeEventListener('devicemotion',onMotion);
+}
+function connect(){
+  detach();raw=null;receivedOrientation=false;
+  if(!window.isSecureContext){status='insecure';sync();return;}
+  if(!canListen){status='missing';sync();return;}
+  if(needsGesture&&!permissionGranted){status='idle';sync();return;}
+  status='waiting';sync();
+  window.addEventListener('deviceorientation',onOrientation);
+  window.addEventListener('deviceorientationabsolute',onOrientation);
+  if(canUseMotion)window.addEventListener('devicemotion',onMotion);
+  readTimer=setTimeout(()=>{if(status==='waiting'){status='empty';sync();}},3200);
+  // Keep the listeners after the timeout: some phones send their first event only on movement.
+}
+async function enable(){
+  if(!window.isSecureContext||!canListen){connect();return;}
+  if(needsGesture&&!permissionGranted){
+    const id=++requestId;status='requesting';sync();
+    try{
+      // Safari requires the permission call to run directly inside this tap.
+      const allowed=await orientationAPI.requestPermission();
+      if(id!==requestId)return;
+      if(allowed!=='granted'){status='denied';sync();return;}
+      permissionGranted=true;
+    }catch{if(id===requestId){status='denied';sync();}return;}
+  }
+  connect();
+}
+function startDemo(){
+  if(status==='demo')return;
+  sourceBeforeDemo=status;
+  ++requestId;detach();feedback('');raw=null;demoZero=zero();demoAngles={x:3.4,y:1.6};status='demo';sync();
+}
+function exitDemo(){
+  feedback('');status='idle';
+  if(sourceBeforeDemo==='denied'&&!permissionGranted){status='denied';sync();}else connect();
+}
+function applyDemoPosition(event){
+  const p=gauge.position(event,mode);
+  demoAngles={x:p.x,y:p.y};feedback('');scheduleReading();
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(status!=='demo')return;
+  canvas.setPointerCapture(e.pointerId);applyDemoPosition(e);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(status==='demo'&&canvas.hasPointerCapture(e.pointerId))applyDemoPosition(e);
+});
+canvas.addEventListener('keydown',e=>{
+  const offsets={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
+  const step=offsets[e.key];
+  if(status!=='demo'||!step)return;
+  e.preventDefault();const amount=e.shiftKey?1:.1;
+  demoAngles.x=clamp(demoAngles.x+(mode==='edge'?step[0]+step[1]:step[0])*amount,-10,10);
+  demoAngles.y=clamp(demoAngles.y+step[1]*amount,-10,10);
+  feedback('');scheduleReading();
+});
+for(const b of modeButtons)b.addEventListener('click',()=>{mode=b.dataset.mode;feedback('');sync();});
+$('reset').addEventListener('click',()=>{reference()[mode]=null;saveReference();feedback('Ноль сброшен');sync();});
+$('demo').addEventListener('click',startDemo);$('exit-demo').addEventListener('click',exitDemo);
+
+const dialog=$('info');
+function showDialog(section,title){
+  for(const id of ['guide','install-guide','sensor-guide'])$(id).hidden=id!==section;
+  $('dialog-title').textContent=title;
+  if(!dialog.open)dialog.showModal();
+}
+$('help').addEventListener('click',()=>showDialog('guide','Как пользоваться'));
+$('close').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('click',e=>{if(e.target===dialog){
+  const r=dialog.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+}});
+$('guide-demo').addEventListener('click',()=>{dialog.close();startDemo();canvas.focus({preventScroll:true});});
+$('retry').addEventListener('click',()=>{dialog.close();enable();});
+$('primary').addEventListener('click',()=>{
+  if(status==='live'||status==='demo')calibrate();
+  else if(['empty','denied','missing','insecure'].includes(status))showDialog('sensor-guide','Доступ к датчику');
+  else enable();
+});
+
+function resume(){if(status!=='demo' && status!=='denied' && status!=='requesting')connect();}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(status!=='demo'){detach();raw=null;}}
+  else resume();
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)resume();});
+window.addEventListener('orientationchange',scheduleReading);
+window.screen.orientation?.addEventListener('change',scheduleReading);
+window.addEventListener('resize',scheduleReading);
+
+const standalone=matchMedia('(display-mode: standalone)');
+function updateInstall(){$('install').hidden=standalone.matches||navigator.standalone===true;}
+standalone.addEventListener?.('change',updateInstall);updateInstall();
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
+window.addEventListener('appinstalled',()=>{installPrompt=null;$('install').hidden=true;});
+$('install').addEventListener('click',async()=>{
+  if(!installPrompt){showDialog('install-guide','Добавить на главный экран');return;}
+  const prompt=installPrompt;installPrompt=null;
+  try{await prompt.prompt();await prompt.userChoice;}catch{showDialog('install-guide','Добавить на главный экран');}
+});
+function updateConnection(){$('offline-state').textContent=navigator.onLine?'':'Без интернета';}
+window.addEventListener('online',updateConnection);window.addEventListener('offline',updateConnection);updateConnection();
+if('serviceWorker' in navigator && window.isSecureContext){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{/* Online measurement is still available. */});
+}
+connect();
