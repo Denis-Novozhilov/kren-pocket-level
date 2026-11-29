@@ -52,11 +52,12 @@ export function longEdge(point, naturalPortrait) {
 export function edgeReading(point, zero, angle, naturalPortrait) {
   const edge = naturalPortrait ? {x:0,y:1,z:0} : {x:1,y:0,z:0};
   const dir = toScreen(edge, angle);
-  const sign = Math.sign(Math.abs(dir.x) > .5 ? dir.x : dir.y);
+  const horizontal = Math.abs(dir.x) > Math.abs(dir.y);
+  const sign = Math.sign(horizontal ? dir.x : dir.y);
   let tilt = (longEdge(point, naturalPortrait) - (zero ?? 0)) * sign;
   if (tilt > 90) tilt -= 180;
   if (tilt < -90) tilt += 180;
-  return { tilt, plotX: tilt, plotY: 0 };
+  return { tilt, plotX: horizontal ? tilt : 0, plotY: horizontal ? 0 : tilt };
 }
 
 export function demoPoint(x, y) {

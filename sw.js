@@ -1,8 +1,8 @@
 const ROOT = new URL('./', self.location.href);
-const PREFIX = 'kren-level:' + ROOT.pathname + ':';
-const CACHE = PREFIX + 'v1';
+const PREFIX = 'kren-level-dev:' + ROOT.pathname + ':';
+const CACHE = PREFIX + '0.0.2';
 const INDEX = new URL('index.html', ROOT).href;
-const ASSETS = ['index.html','level.css','app.js','gauge.mjs','geometry.mjs','manifest.webmanifest',
+const ASSETS = ['index.html','level.css','app.js','gauge.mjs','geometry.mjs','vials.mjs','manifest.webmanifest',
   'icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch.png']
   .map(file => new URL(file, ROOT).href);
 

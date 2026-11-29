@@ -1,16 +1,16 @@
-import { LIMIT, clamp } from './geometry.mjs';
+import { LIMIT } from './geometry.mjs';
 
-const SIZE = 360, C = SIZE / 2, TRACK = 101, TUBE = 110;
+const SIZE = 360, C = SIZE / 2, TRACK = 101;
 const TAU = 2 * Math.PI;
 const fg = '#b1bf9f', dim = '#56624b', lime = '#c5f76a';
 
 export function createGauge(canvas) {
   const ctx = canvas.getContext('2d');
-  let state = { mode:'plane', x:0, y:0, active:false };
+  let state = { x:0, y:0, active:false };
   let current = { x:0, y:0 }, frame = 0, lastTime = 0;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const base = document.createElement('canvas');
-  let baseMode = '', baseSize = 0;
+  let baseSize = 0;
 
   function line(g, x1, y1, x2, y2, color, width = 1) {
     g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.strokeStyle=color; g.lineWidth=width; g.stroke();
@@ -47,20 +47,6 @@ export function createGauge(canvas) {
     circle(g,C,C,18,'#c6e89e',1.35);
     circle(g,C,C,21,'#7a946255',.8);
   }
-  function edge(g) {
-    const x=35,y=141,w=290,h=78;
-    const tint=g.createLinearGradient(0,y,0,y+h);
-    tint.addColorStop(0,'#36422e'); tint.addColorStop(.5,'#222d20'); tint.addColorStop(1,'#2d3827');
-    g.beginPath();g.roundRect(x,y,w,h,h/2);g.fillStyle=tint;g.fill();g.lineWidth=1.7;g.strokeStyle='#697b59';g.stroke();
-    line(g,C-128,C,C+128,C,'#6c795f',.9);
-    for(let i=-10;i<=10;i++){
-      const px=C+i*TUBE/LIMIT, tall=i%5===0?11:5;
-      line(g,px,y+1,px,y+tall,'#849775',1);
-      line(g,px,y+h-1,px,y+h-tall,'#65785a',1);
-    }
-    [C-19,C+19].forEach(px=>line(g,px,y+13,px,y+h-13,'#c6e89e',1.8));
-    label(g,'−10°',C-TUBE,240,fg,12); label(g,'0°',C,240,fg,12); label(g,'+10°',C+TUBE,240,fg,12);
-  }
   function bubble(x,y,active){
     if (!active) {
       circle(ctx,x,y,13,'#5b6b4c',1.25);
@@ -81,11 +67,11 @@ export function createGauge(canvas) {
     const px=Math.round(rect.width*Math.min(window.devicePixelRatio||1,3));
     if(!px) return;
     if(canvas.width!==px||canvas.height!==px){canvas.width=canvas.height=px;}
-    if(baseMode!==state.mode||baseSize!==px){
+    if(baseSize!==px){
       base.width=base.height=px;
       const g=base.getContext('2d');g.setTransform(px/SIZE,0,0,px/SIZE,0,0);
-      if(state.mode==='plane') target(g); else edge(g);
-      baseMode=state.mode;baseSize=px;
+      target(g);
+      baseSize=px;
     }
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,px,px);ctx.drawImage(base,0,0);
     ctx.setTransform(px/SIZE,0,0,px/SIZE,0,0);
@@ -96,21 +82,20 @@ export function createGauge(canvas) {
     if(Math.max(Math.abs(current.x-state.x),Math.abs(current.y-state.y))>.06) frame=requestAnimationFrame(paint);
   }
   function enqueue(){ if(!frame) frame=requestAnimationFrame(paint); }
-  function update(mode, reading){
+  function update(reading){
     let x=0,y=0;
-    if(reading && mode==='plane'){
+    if(reading){
       const magnitude=Math.hypot(reading.plotX,reading.plotY);
       const scale=TRACK/Math.max(magnitude,LIMIT);
       x=reading.plotX*scale;y=reading.plotY*scale;
-    }else if(reading){x=TUBE*clamp(reading.plotX/LIMIT,-1,1);}
-    if(mode!==state.mode || Boolean(reading)!==state.active) current={x,y};
-    state={mode,x,y,active:Boolean(reading)};enqueue();
+    }
+    if(Boolean(reading)!==state.active) current={x,y};
+    state={x,y,active:Boolean(reading)};enqueue();
   }
-  function position(event,mode){
+  function position(event){
     const bounds=canvas.getBoundingClientRect();
-    const x=((event.clientX-bounds.left)/bounds.width*SIZE-C)*LIMIT/(mode==='plane'?TRACK:TUBE);
+    const x=((event.clientX-bounds.left)/bounds.width*SIZE-C)*LIMIT/TRACK;
     const y=(C-(event.clientY-bounds.top)/bounds.height*SIZE)*LIMIT/TRACK;
-    if(mode==='edge') return {x:clamp(x,-LIMIT,LIMIT),y:0};
     const factor=Math.max(1,Math.hypot(x,y)/LIMIT);
     return {x:x/factor,y:y/factor};
   }

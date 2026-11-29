@@ -8,8 +8,8 @@
   <meta name="description" content="Карманный строительный уровень. Измеряйте наклон поверхности или ребра с помощью датчиков телефона.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Крен">
-  <title>Крен — строительный уровень</title>
+  <meta name="apple-mobile-web-app-title" content="Крен Dev 0.0.2">
+  <title>Крен Dev 0.0.2 — строительный уровень</title>
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch.png">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -21,6 +21,7 @@
     <defs>
       <symbol id="surface-icon" viewBox="0 0 24 24"><path d="m3 12 9-6 9 6-9 6z"/><path d="m5 16 7 4.5 7-4.5"/></symbol>
       <symbol id="edge-icon" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="9" rx="2.3"/><path d="M8 8v8m8-8v8"/><circle cx="12" cy="12" r="1.4"/></symbol>
+      <symbol id="dual-icon" viewBox="0 0 24 24"><rect x="2.5" y="3" width="6" height="13" rx="3"/><circle cx="5.5" cy="9.5" r="1"/><rect x="10" y="15" width="11.5" height="6" rx="3"/><circle cx="15.75" cy="18" r="1"/></symbol>
       <symbol id="help-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.1a2.5 2.5 0 0 1 4.9.5c0 1.8-2.5 2.1-2.5 4"/><path d="M12 16.6h.01"/></symbol>
       <symbol id="target-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.8"/><circle cx="12" cy="12" r="1.7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
       <symbol id="sensor-icon" viewBox="0 0 24 24"><path d="M2 13h4l3-8 5 14 3-8 2 2h3"/></symbol>
@@ -32,7 +33,7 @@
   </svg>
   <div class="shell">
     <header class="brandbar">
-      <div class="brand"><img src="./icons/icon-192.png" alt="" width="38" height="38"><span>Крен</span></div>
+      <div class="brand"><img src="./icons/icon-192.png" alt="" width="38" height="38"><span>Крен</span><small class="dev-version">Dev 0.0.2</small></div>
       <button id="help" class="quiet" type="button" aria-haspopup="dialog"><svg class="ico"><use href="#help-icon"/></svg>Справка</button>
     </header>
     <main>
@@ -45,12 +46,23 @@
           <div class="modes" role="group" aria-label="Режим измерения">
             <button type="button" data-mode="plane" aria-pressed="true"><svg class="ico"><use href="#surface-icon"/></svg>Плоскость</button>
             <button type="button" data-mode="edge" aria-pressed="false"><svg class="ico"><use href="#edge-icon"/></svg>Ребро</button>
+            <button type="button" data-mode="dual" aria-pressed="false"><svg class="ico"><use href="#dual-icon"/></svg>Две оси</button>
           </div>
           <span id="sensor-state" class="sensor-state" role="status"><i></i><span>Ожидание</span></span>
         </div>
         <div class="workspace">
-          <div class="plot">
+          <div class="plot" id="gauge-face">
             <canvas id="dial" width="540" height="540" aria-hidden="true"></canvas>
+            <div id="vials" class="vials" aria-hidden="true" hidden>
+              <div class="vial" data-axis="x">
+                <div class="glass"><div class="travel"><i class="marks"></i><i class="air"></i></div></div>
+                <div class="graduations"><span>−10°</span><span><b>X</b> 0°</span><span>+10°</span></div>
+              </div>
+              <div class="vial" data-axis="y">
+                <div class="glass"><div class="travel"><i class="marks"></i><i class="air"></i></div></div>
+                <div class="graduations"><span>+10°</span><span><b>Y</b> 0°</span><span>−10°</span></div>
+              </div>
+            </div>
             <span class="plot-scale">Шкала ±10°</span>
           </div>
           <div class="measure">
@@ -78,13 +90,14 @@
     <div class="dialog-top"><h2 id="dialog-title">Как пользоваться</h2><button id="close" class="close" aria-label="Закрыть" type="button"><svg class="ico"><use href="#close-icon"/></svg></button></div>
     <div id="guide">
       <h3>Плоскость</h3><p>Положите телефон экраном вверх. Пузырёк смещается к приподнятой стороне. Когда наклон в пределах 0,5°, появится отметка «Ровно».</p>
-      <h3>Ребро</h3><p>Приложите длинную сторону телефона к полке или раме. Угол покажет отклонение этой грани от горизонтали.</p>
-      <h3>Калибровка</h3><p>На заведомо ровной поверхности нажмите «Задать ноль». Убедитесь, что телефон лежит устойчиво и выступ камеры не мешает. У каждого режима свой ноль.</p>
+      <h3>Ребро</h3><p>Приложите длинную сторону телефона к полке или раме. Колба располагается вдоль длинной грани экрана и показывает её отклонение от горизонтали.</p>
+      <h3>Две оси</h3><p>Положите телефон экраном вверх. Колба X показывает, какая сторона экрана выше — левая или правая. Колба Y показывает наклон к верхнему или нижнему краю.</p>
+      <h3>Калибровка</h3><p>На заведомо ровной поверхности нажмите «Задать ноль». Убедитесь, что телефон лежит устойчиво и выступ камеры не мешает. У плоскости и двух колб общий ноль. У ребра есть своя калибровка.</p>
       <button id="guide-demo" class="guide-action" type="button"><svg class="ico"><use href="#play-icon"/></svg>Попробовать демо</button>
     </div>
     <div id="install-guide" hidden>
       <h3>iPhone · Safari</h3><p>В меню «Поделиться» выберите «На экран Домой», затем «Добавить».</p>
-      <h3>Android · Chrome</h3><p>Откройте меню ⋮ и выберите «Установить приложение» или «Добавить на главный экран».</p>
+      <h3>Android · Chrome</h3><p>Откройте меню ⋮ и выберите «Установить и создать ярлык», затем «Установить». В некоторых версиях пункт называется «Добавить на главный экран».</p>
       <p class="note">После первой загрузки уровень можно открывать без интернета.</p>
     </div>
     <div id="sensor-guide" hidden><p>Откройте ссылку непосредственно в Safari на iPhone или Chrome на Android. Разрешите сайту использовать датчики движения и слегка наклоните телефон.</p><button id="retry" class="guide-action" type="button">Повторить подключение</button></div>
