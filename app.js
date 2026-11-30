@@ -1,11 +1,16 @@
 import { fromOrientation, fromMotion, planeReading, longEdge, edgeReading, demoPoint, toScreen, LIMIT, LEVEL_TOLERANCE, clamp } from './geometry.mjs';
 import { createGauge } from './gauge.mjs';
 import { createVials } from './vials.mjs';
-import { setupTheme, setupScreenWakeLock } from './preferences.mjs';
+import { setupLanguagePicker, setupTheme, setupScreenWakeLock } from './preferences.mjs';
 import { strings, angleFormat, localizePage, setTextKey } from './i18n.mjs';
 
-localizePage();
 const $ = id => document.getElementById(id);
+const languageOptions = $('language-options');
+let languageChoice = setupLanguagePicker(languageOptions, value => {
+  languageChoice = value;
+  refreshLanguage();
+});
+localizePage(languageChoice);
 const canvas = $('dial'), gauge = createGauge(canvas);
 setupTheme($('theme'), gauge.redraw);
 setupScreenWakeLock($('keep-awake'), $('wake-status'));
@@ -236,11 +241,15 @@ $('demo').addEventListener('click',startDemo);$('exit-demo').addEventListener('c
 
 const dialog=$('info');
 function showDialog(section,titleKey){
-  for(const id of ['guide','install-guide','sensor-guide'])$(id).hidden=id!==section;
+  for(const id of ['guide','install-guide','sensor-guide','language-options'])$(id).hidden=id!==section;
   setTextKey($('dialog-title'),titleKey);
   if(!dialog.open)dialog.showModal();
 }
 $('help').addEventListener('click',()=>showDialog('guide','guideTitle'));
+$('language').addEventListener('click',()=>{
+  showDialog('language-options','changeLanguage');
+  languageOptions.querySelector('[aria-pressed="true"]').focus();
+});
 $('close').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog){
   const r=dialog.getBoundingClientRect();
@@ -280,7 +289,12 @@ $('install').addEventListener('click',async()=>{
 });
 function updateConnection(){$('offline-state').textContent=navigator.onLine?'':strings.offline;}
 window.addEventListener('online',updateConnection);window.addEventListener('offline',updateConnection);updateConnection();
-window.addEventListener('languagechange',()=>{localizePage();sync();updateConnection();});
+function refreshLanguage() {
+  localizePage(languageChoice);
+  sync();
+  updateConnection();
+}
+window.addEventListener('languagechange',refreshLanguage);
 if('serviceWorker' in navigator && window.isSecureContext){
   navigator.serviceWorker.register('./sw.js').catch(()=>{/* Online measurement is still available. */});
 }

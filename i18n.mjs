@@ -1,7 +1,8 @@
 import { LEVEL_TOLERANCE } from './geometry.mjs';
 import { translations } from './translations.mjs';
 
-export function resolveLocale(preferences) {
+export function resolveLocale(preferences, choice = 'auto') {
+  const manual = Object.hasOwn(translations, choice);
   for (const preference of preferences) {
     if (typeof preference !== 'string' || !preference) continue;
     let tag;
@@ -14,9 +15,10 @@ export function resolveLocale(preferences) {
       const traditional = ['Hant', 'TW', 'HK', 'MO'].includes(scriptOrRegion);
       language = traditional ? 'zh-Hant' : 'zh-Hans';
     }
-    if (Object.hasOwn(translations, language)) return { language, tag };
+    if (Object.hasOwn(translations, language) && (!manual || choice === language)) return { language, tag };
   }
-  return { language: 'en', tag: 'en' };
+  const fallback = manual ? choice : 'en';
+  return { language: fallback, tag: fallback };
 }
 
 export let strings = translations.en;
@@ -29,8 +31,8 @@ export function setTextKey(element, key) {
   element.textContent = key ? strings[key] : '';
 }
 
-export function localizePage() {
-  const { language, tag } = resolveLocale([...(navigator.languages || []), navigator.language]);
+export function localizePage(choice) {
+  const { language, tag } = resolveLocale([...(navigator.languages || []), navigator.language], choice);
   angleFormat = new Intl.NumberFormat(tag, {
     minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
   });

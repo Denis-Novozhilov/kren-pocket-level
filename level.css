@@ -27,8 +27,8 @@ button,.modes button,.primary { touch-action:manipulation; }
 .brand { display:inline-flex; align-items:center; gap:11px; font-size:1.61rem; font-weight:750; letter-spacing:-.065em; }
 .brand img { width:37px; height:37px; border-radius:10px; }
 .header-actions { display:flex; align-items:center; gap:8px; }
-.theme-toggle { display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid var(--line); border-radius:12px; color:var(--accent-ink); background:var(--card); }
-.theme-toggle:hover { border-color:var(--accent-ink); }
+.header-icon { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:1px solid var(--line); border-radius:12px; color:var(--accent-ink); background:var(--card); }
+.header-icon:hover { border-color:var(--accent-ink); }
 .theme-toggle .moon,[data-theme="light"] .theme-toggle .sun { display:none; }
 [data-theme="light"] .theme-toggle .moon { display:inline; }
 .quiet,.close,.guide-action,.secondary-actions button { background:none; border:0; }
@@ -92,6 +92,18 @@ dialog { background:#20251e; color:var(--white); width:min(92vw,420px); max-heig
 dialog::backdrop { background:#080b08bd; }
 .dialog-top { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:12px; }
 .dialog-top h2 { font-size:1.35rem; letter-spacing:-.035em; }
+.language-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.language-options button {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:46px;
+  padding:8px 12px; background:transparent; border:1px solid var(--line); border-radius:9px;
+  font-size:1rem; line-height:1.25; text-align:start; overflow-wrap:anywhere;
+}
+.language-options button:hover { background:var(--field); }
+.language-options button[aria-pressed="true"] { border-color:var(--accent-ink); color:var(--accent-ink); background:var(--field); }
+.language-options button[aria-pressed="true"]::after {
+  content:""; flex:none; width:7px; height:12px; margin:0 3px 3px 0;
+  border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
 .close { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:#30372c; flex:none; }
 dialog h3 { font-size:.99rem; margin:16px 0 4px; font-weight:640; }
 dialog p { color:#c2c9bc; font-size:.94rem; line-height:1.5; }
@@ -134,6 +146,18 @@ dialog .note { margin-top:18px; }
   .measure { padding-inline:12px; gap:8px; }
   .axes { padding-left:8px; }
 }
+@media(max-width:420px) {
+  .brand,.header-actions { gap:5px; }
+  #help { gap:4px; padding-inline:4px; min-width:44px; }
+}
+@media(max-width:390px) {
+  #help .ico { display:none; }
+}
+@media(max-width:345px) {
+  .brand { display:grid; grid-template-columns:auto auto; column-gap:6px; row-gap:2px; line-height:1; }
+  .brand img { grid-row:span 2; }
+  .brand .dev-version { justify-self:start; }
+}
 @media(orientation:landscape) and (max-height:550px) and (min-width:530px) {
   .shell { width:min(100%,920px); padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right)); }
   .brandbar { min-height:40px; } .brand { font-size:1.1rem; } .brand img { width:25px; height:25px; }
@@ -155,7 +179,7 @@ dialog .note { margin-top:18px; }
 }
 
 .dev-version {
-  align-self:center; padding:3px 7px; border:1px solid #446658; border-radius:5px;
+  align-self:center; white-space:nowrap; padding:3px 7px; border:1px solid #446658; border-radius:5px;
   color:#a5e6ca; font:500 .73rem/1.2 var(--mono); letter-spacing:0;
 }
 .vials {

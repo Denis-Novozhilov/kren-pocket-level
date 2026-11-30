@@ -8,6 +8,25 @@ function savePreference(key, value) {
   try { localStorage.setItem(key, value); } catch { /* Keep the choice for this visit. */ }
 }
 
+export function setupLanguagePicker(form, onChange) {
+  const key = 'kren-dev-language';
+  const buttons = [...form.querySelectorAll('button[value]')];
+  const saved = readPreference(key);
+  const initial = buttons.some(button => button.value === saved) ? saved : 'auto';
+  function markSelected(value) {
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === value));
+  }
+  markSelected(initial);
+  form.addEventListener('submit', event => {
+    const button = event.submitter;
+    if (!buttons.includes(button)) return;
+    savePreference(key, button.value);
+    markSelected(button.value);
+    onChange(button.value);
+  });
+  return initial;
+}
+
 export function setupTheme(button, redraw) {
   const root = document.documentElement;
   const key = 'kren-dev-theme';

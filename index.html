@@ -8,8 +8,8 @@
   <meta name="description" content="Measure the tilt of a surface or an edge with your phone’s sensors.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Kren Dev 0.0.5">
-  <title>Kren Dev 0.0.5 — Spirit level</title>
+  <meta name="apple-mobile-web-app-title" content="Kren Dev 0.0.6">
+  <title>Kren Dev 0.0.6 — Spirit level</title>
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch.png">
   <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
@@ -28,6 +28,7 @@
       <symbol id="edge-icon" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="9" rx="2.3"/><path d="M8 8v8m8-8v8"/><circle cx="12" cy="12" r="1.4"/></symbol>
       <symbol id="dual-icon" viewBox="0 0 24 24"><rect x="2.5" y="3" width="6" height="13" rx="3"/><circle cx="5.5" cy="9.5" r="1"/><rect x="10" y="15" width="11.5" height="6" rx="3"/><circle cx="15.75" cy="18" r="1"/></symbol>
       <symbol id="help-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.1a2.5 2.5 0 0 1 4.9.5c0 1.8-2.5 2.1-2.5 4"/><path d="M12 16.6h.01"/></symbol>
+      <symbol id="language-icon" viewBox="0 0 24 24"><path d="M2.5 5.5h12M8.5 3v2.5M12 5.5c-.7 4.8-3.6 8.7-9 11.4M5.2 8.5c1.1 2.3 3.1 4.6 6.3 6.4M12.6 21l4.5-10.5L21.6 21M14.1 17.5h6"/></symbol>
       <symbol id="sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
       <symbol id="moon-icon" viewBox="0 0 24 24"><path d="M20.5 14A8.7 8.7 0 0 1 10 3.5 8.8 8.8 0 1 0 20.5 14Z"/></symbol>
       <symbol id="target-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.8"/><circle cx="12" cy="12" r="1.7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
@@ -40,10 +41,11 @@
   </svg>
   <div class="shell">
     <header class="brandbar">
-      <div class="brand"><img src="./icons/icon-192.png" alt="" width="38" height="38"><span data-i18n="brand">Kren</span><small class="dev-version">Dev 0.0.5</small></div>
+      <div class="brand"><img src="./icons/icon-192.png" alt="" width="38" height="38"><span data-i18n="brand">Kren</span><small class="dev-version">Dev 0.0.6</small></div>
       <div class="header-actions">
-        <button id="help" class="quiet" type="button" aria-haspopup="dialog"><svg class="ico"><use href="#help-icon"/></svg><span data-i18n="help">Help</span></button>
-        <button id="theme" class="theme-toggle" type="button" data-i18n-label="lightTheme" aria-label="Light theme" aria-pressed="false" data-i18n-title="themeLight" title="Switch to light theme"><svg class="ico" aria-hidden="true"><use class="sun" href="#sun-icon"/><use class="moon" href="#moon-icon"/></svg></button>
+        <button id="help" class="quiet" type="button" aria-haspopup="dialog"><svg class="ico" aria-hidden="true"><use href="#help-icon"/></svg><span data-i18n="help">Help</span></button>
+        <button id="language" class="header-icon" type="button" aria-haspopup="dialog" aria-controls="info" data-i18n-label="changeLanguage" aria-label="Change language" data-i18n-title="changeLanguage" title="Change language"><svg class="ico" aria-hidden="true"><use href="#language-icon"/></svg></button>
+        <button id="theme" class="header-icon theme-toggle" type="button" data-i18n-label="lightTheme" aria-label="Light theme" aria-pressed="false" data-i18n-title="themeLight" title="Switch to light theme"><svg class="ico" aria-hidden="true"><use class="sun" href="#sun-icon"/><use class="moon" href="#moon-icon"/></svg></button>
       </div>
     </header>
     <main>
@@ -105,6 +107,18 @@
   </div>
   <dialog id="info" aria-labelledby="dialog-title">
     <div class="dialog-top"><h2 id="dialog-title" data-i18n="guideTitle">How to use the level</h2><button id="close" class="close" data-i18n-label="close" aria-label="Close" type="button"><svg class="ico"><use href="#close-icon"/></svg></button></div>
+    <form id="language-options" class="language-options" method="dialog" hidden>
+      <button type="submit" value="auto" data-i18n="deviceLanguage">Use device language</button>
+      <button type="submit" value="en" lang="en">English</button>
+      <button type="submit" value="es" lang="es">Español</button>
+      <button type="submit" value="ru" lang="ru">Русский</button>
+      <button type="submit" value="fr" lang="fr">Français</button>
+      <button type="submit" value="de" lang="de">Deutsch</button>
+      <button type="submit" value="zh-Hans" lang="zh-Hans">简体中文</button>
+      <button type="submit" value="zh-Hant" lang="zh-Hant">繁體中文</button>
+      <button type="submit" value="ja" lang="ja">日本語</button>
+      <button type="submit" value="ko" lang="ko">한국어</button>
+    </form>
     <div id="guide">
       <h3 data-i18n="plane">Surface</h3><p data-i18n="guidePlane">Lay your phone face up. The bubble moves toward the higher side. “Level” appears when the tilt is within 0.5° of horizontal.</p>
       <h3 data-i18n="edge">Edge</h3><p data-i18n="guideEdge">Rest the long edge of your phone against a shelf or frame. The vial follows that edge and shows its angle from horizontal.</p>
