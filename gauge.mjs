@@ -7,15 +7,13 @@ const palettes = {
     face: ['#2b3525', '#232c1f', '#1c231a'], rim: '#536046', ring: '#43503c',
     outerRing: '#55644b', tick: '#56624b', mediumTick: '#718562', majorTick: '#92a780',
     axis: '#758268', accent: '#c5f76a', label: '#b1bf9f', target: '#c6e89e', halo: '#7a946255',
-    idle: '#5b6b4c', bubbleFill: ['#f4ffd4', '#dbff94', '#b2eb62', '#7aae41'],
-    bubbleRim: '#e4ffb9', glint: '#f4ffcf', shadow: '#adff5f70',
+    idle: '#5b6b4c',
   },
   light: {
     face: ['#fafdf5', '#eaf2df', '#dce8d1'], rim: '#92a484', ring: '#b3c4a4',
     outerRing: '#92aa7e', tick: '#9aac8c', mediumTick: '#7a916a', majorTick: '#547247',
     axis: '#6b845c', accent: '#447526', label: '#3e5734', target: '#41662b', halo: '#68865480',
-    idle: '#758e64', bubbleFill: ['#719348', '#41632a', '#294319', '#213a16'],
-    bubbleRim: '#233c16', glint: '#91b761', shadow: '#41662642',
+    idle: '#758e64',
   },
 };
 
@@ -23,7 +21,7 @@ export function createGauge(canvas) {
   const ctx = canvas.getContext('2d');
   let state = { x:0, y:0, active:false };
   const base = document.createElement('canvas');
-  let baseSize = 0, basePalette = null;
+  let baseSize = 0, basePalette = null, bubbleColors;
 
   function line(g, x1, y1, x2, y2, color, width = 1) {
     g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.strokeStyle=color; g.lineWidth=width; g.stroke();
@@ -68,14 +66,13 @@ export function createGauge(canvas) {
       line(ctx,x-3,y,x+3,y,palette.label); line(ctx,x,y-3,x,y+3,palette.label);
       return;
     }
-    ctx.save();ctx.shadowColor=palette.shadow;ctx.shadowBlur=10;
+    ctx.save();ctx.shadowColor=bubbleColors.shadow;ctx.shadowBlur=10;
     const glow=ctx.createRadialGradient(x-5,y-7,1,x,y,15);
-    const [highlight, midtone, body, edge] = palette.bubbleFill;
-    glow.addColorStop(0,highlight); glow.addColorStop(.28,midtone);
-    glow.addColorStop(.73,body); glow.addColorStop(1,edge);
+    glow.addColorStop(0,bubbleColors.highlight); glow.addColorStop(.28,bubbleColors.midtone);
+    glow.addColorStop(.73,bubbleColors.body); glow.addColorStop(1,bubbleColors.edge);
     circle(ctx,x,y,14,glow,1,true);ctx.restore();
-    circle(ctx,x,y,14,palette.bubbleRim,1.35);
-    ctx.beginPath();ctx.arc(x,y,10.5,3.55,4.85);ctx.strokeStyle=palette.glint;ctx.lineWidth=1.6;ctx.stroke();
+    circle(ctx,x,y,14,bubbleColors.rim,1.35);
+    ctx.beginPath();ctx.arc(x,y,10.5,3.55,4.85);ctx.strokeStyle=bubbleColors.glint;ctx.lineWidth=1.6;ctx.stroke();
   }
   function paint() {
     const rect=canvas.getBoundingClientRect();
@@ -83,6 +80,13 @@ export function createGauge(canvas) {
     if(!px) return;
     if(canvas.width!==px||canvas.height!==px){canvas.width=canvas.height=px;}
     const palette = document.documentElement.dataset.theme === 'light' ? palettes.light : palettes.dark;
+    if (basePalette !== palette) {
+      const style = getComputedStyle(canvas);
+      bubbleColors = {};
+      for (const part of ['highlight','midtone','body','edge','rim','glint','shadow']) {
+        bubbleColors[part] = style.getPropertyValue('--bubble-' + part).trim();
+      }
+    }
     if(baseSize!==px || basePalette!==palette){
       base.width=base.height=px;
       const g=base.getContext('2d');g.setTransform(px/SIZE,0,0,px/SIZE,0,0);

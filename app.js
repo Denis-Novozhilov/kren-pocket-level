@@ -1,8 +1,10 @@
-import { fromOrientation, fromMotion, planeReading, longEdge, edgeReading, demoPoint, toScreen, LIMIT, clamp } from './geometry.mjs';
+import { fromOrientation, fromMotion, planeReading, longEdge, edgeReading, demoPoint, toScreen, LIMIT, LEVEL_TOLERANCE, clamp } from './geometry.mjs';
 import { createGauge } from './gauge.mjs';
 import { createVials } from './vials.mjs';
 import { setupTheme, setupScreenWakeLock } from './preferences.mjs';
+import { strings, angleFormat, localizePage, setTextKey } from './i18n.mjs';
 
+localizePage();
 const $ = id => document.getElementById(id);
 const canvas = $('dial'), gauge = createGauge(canvas);
 setupTheme($('theme'), gauge.redraw);
@@ -33,17 +35,17 @@ const motionAPI=window.DeviceMotionEvent;
 const needsGesture=typeof orientationAPI?.requestPermission==='function';
 const canUseMotion=!!motionAPI && typeof motionAPI.requestPermission!=='function';
 const canListen=!!orientationAPI||canUseMotion||('ondeviceorientation' in window);
-const number=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false});
-const format=value=>number.format(Math.abs(value)<.05?0:Math.abs(value));
+const format=value=>angleFormat.format(Math.abs(value)<.05?0:Math.abs(value));
 const signed=value=>(Math.abs(value)<.05?'':value<0?'−':'+')+format(value);
 const staleReasons={
-  idle:'Ожидание показаний', waiting:'Слегка наклоните телефон', requesting:'Разрешите доступ в браузере',
-  empty:'Нет данных от датчика', denied:'Доступ к датчику закрыт', missing:'Откройте на смартфоне', insecure:'Для датчика нужен HTTPS'
+  idle:'reasonIdle', waiting:'reasonWaiting', requesting:'reasonRequesting',
+  empty:'reasonEmpty', denied:'reasonDenied', missing:'reasonMissing', insecure:'reasonInsecure'
 };
 const statusLabels={
-  idle:'Ожидание',waiting:'Подключение',requesting:'Разрешение',empty:'Нет данных',
-  missing:'Нет датчика',insecure:'Нет доступа',denied:'Нет доступа',live:'Датчик активен',demo:'Демо'
+  idle:'statusIdle',waiting:'statusWaiting',requesting:'statusRequesting',empty:'statusEmpty',
+  missing:'statusMissing',insecure:'statusNoAccess',denied:'statusNoAccess',live:'statusLive',demo:'statusDemo'
 };
+const placementKeys = { plane:'placePlane', edge:'placeEdge', dual:'placeDual' };
 
 function screenFrame() {
   const info = window.screen.orientation;
@@ -66,11 +68,12 @@ function reading(frame){
 }
 function renderReading(){
   const frame=screenFrame(), val=reading(frame), plane=mode!=='edge';
-  const good=!!val && Math.abs(val.tilt)<=.5;
+  const good=!!val && Math.abs(val.tilt)<=LEVEL_TOLERANCE;
   $('angle').textContent=val?(plane?format(val.tilt):signed(val.tilt)):'—';
   $('axis-x').textContent=!val?'—':plane?signed(val.x)+'°':format(Math.abs(val.tilt))+'°';
   $('axis-y').textContent=!val?'—':plane?signed(val.y)+'°':format(90-Math.abs(val.tilt))+'°';
-  const result=lastFeedback||(val?(good?'Ровно':(plane?'Есть наклон':'Отклонение от горизонтали')):staleReasons[status]);
+  const resultKey=lastFeedback||(val?(good?'level':(plane?'tilted':'edgeTilted')):staleReasons[status]);
+  const result=strings[resultKey];
   if($('result-state').textContent!==result)$('result-state').textContent=result;
   $('result-state').classList.toggle('good',good||!!lastFeedback);
   canvas.hidden = mode !== 'plane';
@@ -94,21 +97,18 @@ function cancelScheduledReading() {
 function sync(){
   const isDemo=status==='demo', measuring=isDemo||status==='live', plane=mode!=='edge';
   modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)));
-  const placement={
-    plane:'Положите телефон на поверхность экраном вверх.',
-    edge:'Приложите длинную грань телефона к полке или раме.',
-    dual:'Положите телефон экраном вверх и следите за обеими колбами.',
-  };
-  const demoHint=mode==='dual'?'Демо. Передвигайте каждый пузырёк отдельно.':'Демо. Перемещайте пузырёк пальцем или стрелками.';
-  $('placement').textContent=isDemo?demoHint:placement[mode];
+  const demoHint=mode==='dual'?'demoDualHint':'demoHint';
+  $('placement').textContent=strings[isDemo?demoHint:placementKeys[mode]];
   $('sensor-state').dataset.kind=status;
-  $('sensor-state').lastElementChild.textContent=statusLabels[status];
-  $('angle-label').textContent=plane?'Угол наклона':'Наклон ребра';
-  $('x-label').innerHTML=plane?'<b>X</b> Поперёк':'Горизонт';
-  $('y-label').innerHTML=plane?'<b>Y</b> Вдоль':'Вертикаль';
+  $('sensor-state').lastElementChild.textContent=strings[statusLabels[status]];
+  $('angle-label').textContent=plane?strings.angle:strings.edgeAngle;
+  $('x-label').firstElementChild.hidden=!plane;
+  $('y-label').firstElementChild.hidden=!plane;
+  $('x-name').textContent=plane?strings.across:strings.horizontal;
+  $('y-name').textContent=plane?strings.along:strings.vertical;
   const busy=status==='waiting'||status==='requesting';
   const needsHelp=['missing','empty','denied','insecure'].includes(status);
-  $('primary').lastElementChild.textContent=measuring?'Задать ноль':busy?'Подключение…':needsHelp?'Как включить датчик':'Включить датчик';
+  $('primary').lastElementChild.textContent=measuring?strings.setZero:busy?strings.connecting:needsHelp?strings.sensorHelp:strings.enableSensor;
   $('primary-icon').setAttribute('href',measuring?'#target-icon':needsHelp?'#help-icon':'#sensor-icon');
   $('primary').disabled=busy;
   $('reset').hidden=!measuring||reference()[zeroKey()]===null;
@@ -118,7 +118,7 @@ function sync(){
   if(isDemo){
     face.tabIndex=0;
     face.setAttribute('role','group');
-    face.setAttribute('aria-label','Демо уровня. Меняйте наклон стрелками, касанием или перетаскиванием.');
+    face.setAttribute('aria-label',strings.demoControls);
   }else{
     face.removeAttribute('tabindex');
     face.removeAttribute('role');
@@ -140,7 +140,7 @@ function calibrate(){
   const point=currentPoint(), {naturalPortrait}=screenFrame();
   if(!point)return;
   reference()[zeroKey()]=mode==='edge'?longEdge(point,naturalPortrait):{...point};
-  saveReference();feedback('Ноль задан');sync();
+  saveReference();feedback('zeroSet');sync();
 }
 function accept(point){
   if(!point||document.hidden||status==='demo')return;
@@ -231,16 +231,16 @@ face.addEventListener('keydown',event=>{
   changeDemo(old.x+dx*amount,old.y+dy*amount);
 });
 for(const b of modeButtons)b.addEventListener('click',()=>{mode=b.dataset.mode;feedback('');sync();});
-$('reset').addEventListener('click',()=>{reference()[zeroKey()]=null;saveReference();feedback('Ноль сброшен');sync();});
+$('reset').addEventListener('click',()=>{reference()[zeroKey()]=null;saveReference();feedback('zeroReset');sync();});
 $('demo').addEventListener('click',startDemo);$('exit-demo').addEventListener('click',exitDemo);
 
 const dialog=$('info');
-function showDialog(section,title){
+function showDialog(section,titleKey){
   for(const id of ['guide','install-guide','sensor-guide'])$(id).hidden=id!==section;
-  $('dialog-title').textContent=title;
+  setTextKey($('dialog-title'),titleKey);
   if(!dialog.open)dialog.showModal();
 }
-$('help').addEventListener('click',()=>showDialog('guide','Как пользоваться'));
+$('help').addEventListener('click',()=>showDialog('guide','guideTitle'));
 $('close').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog){
   const r=dialog.getBoundingClientRect();
@@ -250,7 +250,7 @@ $('guide-demo').addEventListener('click',()=>{dialog.close();startDemo();face.fo
 $('retry').addEventListener('click',()=>{dialog.close();enable();});
 $('primary').addEventListener('click',()=>{
   if(status==='live'||status==='demo')calibrate();
-  else if(['empty','denied','missing','insecure'].includes(status))showDialog('sensor-guide','Доступ к датчику');
+  else if(['empty','denied','missing','insecure'].includes(status))showDialog('sensor-guide','sensorTitle');
   else enable();
 });
 
@@ -274,12 +274,13 @@ standalone.addEventListener?.('change',updateInstall);updateInstall();
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
 window.addEventListener('appinstalled',()=>{installPrompt=null;$('install').hidden=true;});
 $('install').addEventListener('click',async()=>{
-  if(!installPrompt){showDialog('install-guide','Добавить на главный экран');return;}
+  if(!installPrompt){showDialog('install-guide','install');return;}
   const prompt=installPrompt;installPrompt=null;
-  try{await prompt.prompt();await prompt.userChoice;}catch{showDialog('install-guide','Добавить на главный экран');}
+  try{await prompt.prompt();await prompt.userChoice;}catch{showDialog('install-guide','install');}
 });
-function updateConnection(){$('offline-state').textContent=navigator.onLine?'':'Без интернета';}
+function updateConnection(){$('offline-state').textContent=navigator.onLine?'':strings.offline;}
 window.addEventListener('online',updateConnection);window.addEventListener('offline',updateConnection);updateConnection();
+window.addEventListener('languagechange',()=>{localizePage();sync();updateConnection();});
 if('serviceWorker' in navigator && window.isSecureContext){
   navigator.serviceWorker.register('./sw.js').catch(()=>{/* Online measurement is still available. */});
 }

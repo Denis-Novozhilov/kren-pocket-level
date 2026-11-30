@@ -1,9 +1,17 @@
 {
   "id": "./?app=kren-dev",
-  "name": "Крен Dev 0.0.4",
-  "short_name": "Крен Dev 0.0.4",
-  "description": "Тестовый уровень с круговой шкалой, колбой на ребре и двумя колбами по осям X и Y.",
-  "lang": "ru",
+  "name": "Kren Dev 0.0.5",
+  "short_name": "Kren Dev 0.0.5",
+  "name_localized": {
+    "en": "Kren Dev 0.0.5", "es": "Kren Dev 0.0.5", "ru": "Крен Dev 0.0.5", "fr": "Kren Dev 0.0.5",
+    "de": "Kren Dev 0.0.5", "zh": "Kren Dev 0.0.5", "ja": "Kren Dev 0.0.5", "ko": "Kren Dev 0.0.5"
+  },
+  "short_name_localized": {
+    "en": "Kren Dev 0.0.5", "es": "Kren Dev 0.0.5", "ru": "Крен Dev 0.0.5", "fr": "Kren Dev 0.0.5",
+    "de": "Kren Dev 0.0.5", "zh": "Kren Dev 0.0.5", "ja": "Kren Dev 0.0.5", "ko": "Kren Dev 0.0.5"
+  },
+  "description": "Measure the tilt of a surface or an edge with your phone’s sensors.",
+  "lang": "en",
   "start_url": "./?app=kren-dev",
   "scope": "./",
   "display": "standalone",

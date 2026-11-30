@@ -1,5 +1,6 @@
 const RAD = Math.PI / 180;
 export const LIMIT = 10;
+export const LEVEL_TOLERANCE = 0.5;
 export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const elevation = value => Math.asin(clamp(value, -1, 1)) / RAD;
 

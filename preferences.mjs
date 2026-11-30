@@ -1,3 +1,5 @@
+import { strings, setTextKey } from './i18n.mjs';
+
 function readPreference(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
@@ -14,7 +16,8 @@ export function setupTheme(button, redraw) {
   function apply(light) {
     root.dataset.theme = light ? 'light' : 'dark';
     button.setAttribute('aria-pressed', String(light));
-    button.title = light ? 'Включить тёмную тему' : 'Включить светлую тему';
+    button.dataset.i18nTitle = light ? 'themeDark' : 'themeLight';
+    button.title = strings[button.dataset.i18nTitle];
     browserColor.content = getComputedStyle(root).getPropertyValue('--bg').trim();
     redraw();
   }
@@ -30,7 +33,7 @@ export function setupScreenWakeLock(input, status) {
   if (typeof navigator.wakeLock?.request !== 'function') {
     input.checked = false;
     input.disabled = true;
-    status.textContent = 'Браузер не поддерживает эту настройку';
+    setTextKey(status, 'wakeUnsupported');
     return;
   }
 
@@ -49,26 +52,26 @@ export function setupScreenWakeLock(input, status) {
     if (!wanted()) {
       const previous = sentinel;
       sentinel = null;
-      status.textContent = '';
+      setTextKey(status, null);
       if (previous && !previous.released) await previous.release();
       return;
     }
     if (sentinel && !sentinel.released) return;
     const lock = await navigator.wakeLock.request('screen');
     sentinel = lock;
-    status.textContent = '';
+    setTextKey(status, null);
     lock.addEventListener('release', () => {
       if (sentinel !== lock) return;
       sentinel = null;
-      if (wanted()) status.textContent = 'Система приостановила удержание экрана';
+      if (wanted()) setTextKey(status, 'wakePaused');
     });
-    if (lock.released && wanted()) status.textContent = 'Система приостановила удержание экрана';
+    if (lock.released && wanted()) setTextKey(status, 'wakePaused');
   }
 
   // Serialize native requests and releases if the user switches away during a request.
   function sync() {
     updates = updates.then(updateLock).catch(() => {
-      if (wanted()) status.textContent = 'Браузер не разрешил удерживать экран';
+      if (wanted()) setTextKey(status, 'wakeDenied');
     });
   }
 
