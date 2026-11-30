@@ -1,9 +1,12 @@
 import { fromOrientation, fromMotion, planeReading, longEdge, edgeReading, demoPoint, toScreen, LIMIT, clamp } from './geometry.mjs';
 import { createGauge } from './gauge.mjs';
 import { createVials } from './vials.mjs';
+import { setupTheme, setupScreenWakeLock } from './preferences.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('dial'), gauge = createGauge(canvas);
+setupTheme($('theme'), gauge.redraw);
+setupScreenWakeLock($('keep-awake'), $('wake-status'));
 const face = $('gauge-face'), vials = createVials($('vials'));
 const portraitViewport = matchMedia('(orientation: portrait)');
 const modeButtons = [...document.querySelectorAll('[data-mode]')];
@@ -22,7 +25,9 @@ function loadZero() {
 const realZero=loadZero();
 let demoZero=zero(), demoRaw=demoPoint(3.4,1.6), dragAxis=null;
 let mode='plane', status='idle', raw=null, permissionGranted=false;
-let receivedOrientation=false, readTimer=0, requestId=0, readingFrame=0, lastFeedback='', feedbackTimer=0;
+let receivedOrientation=false, readTimer=0, requestId=0, lastFeedback='', feedbackTimer=0;
+const READING_INTERVAL_MS = 100;
+let readingTimer = null, lastReadingAt = -Infinity;
 let installPrompt=null, sourceBeforeDemo='idle';
 const orientationAPI=window.DeviceOrientationEvent;
 const motionAPI=window.DeviceMotionEvent;
@@ -61,7 +66,9 @@ function reading(frame){
   return planeReading(point,reference().plane,frame.angle);
 }
 function renderReading(){
-  readingFrame=0;
+  clearTimeout(readingTimer);
+  readingTimer = null;
+  lastReadingAt = performance.now();
   const frame=screenFrame(), val=reading(frame), plane=mode!=='edge';
   const good=!!val && Math.abs(val.tilt)<=.5;
   $('angle').textContent=val?(plane?format(val.tilt):signed(val.tilt)):'—';
@@ -74,7 +81,13 @@ function renderReading(){
   vials.update(mode, frame.portrait, val);
   if (!canvas.hidden) gauge.update(val);
 }
-function scheduleReading(){if(!readingFrame)readingFrame=requestAnimationFrame(renderReading);}
+// Render the latest sample at the deadline, even if the sensor has since gone quiet.
+function scheduleReading() {
+  if (document.hidden || readingTimer !== null) return;
+  const remaining = READING_INTERVAL_MS - (performance.now() - lastReadingAt);
+  if (remaining <= 0) renderReading();
+  else readingTimer = setTimeout(renderReading, Math.ceil(remaining));
+}
 function sync(){
   const isDemo=status==='demo', measuring=isDemo||status==='live', plane=mode!=='edge';
   modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)));
@@ -112,7 +125,7 @@ function sync(){
 }
 function feedback(text){
   clearTimeout(feedbackTimer);lastFeedback=text;
-  if(text)feedbackTimer=setTimeout(()=>{lastFeedback='';renderReading();},1700);
+  if(text)feedbackTimer=setTimeout(()=>{lastFeedback='';scheduleReading();},1700);
 }
 function saveReference(){
   if(status==='live'){
@@ -239,7 +252,11 @@ $('primary').addEventListener('click',()=>{
 
 function resume(){if(status!=='demo' && status!=='denied' && status!=='requesting')connect();}
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(status!=='demo'){detach();raw=null;}}
+  if(document.hidden){
+    clearTimeout(readingTimer);
+    readingTimer = null;
+    if(status!=='demo'){detach();raw=null;}
+  } else if(status==='demo') scheduleReading();
   else resume();
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)resume();});

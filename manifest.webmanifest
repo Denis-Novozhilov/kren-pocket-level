@@ -1,7 +1,7 @@
 {
   "id": "./?app=kren-dev",
-  "name": "Крен Dev 0.0.2",
-  "short_name": "Крен Dev 0.0.2",
+  "name": "Крен Dev 0.0.3",
+  "short_name": "Крен Dev 0.0.3",
   "description": "Тестовый уровень с круговой шкалой, колбой на ребре и двумя колбами по осям X и Y.",
   "lang": "ru",
   "start_url": "./?app=kren-dev",
