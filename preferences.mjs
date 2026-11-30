@@ -11,7 +11,11 @@ function savePreference(key, value) {
 export function setupLanguagePicker(form, onChange) {
   const key = 'kren-dev-language';
   const buttons = [...form.querySelectorAll('button[value]')];
-  const saved = readPreference(key);
+  let saved = readPreference(key);
+  if (saved === 'zh-Hant') {
+    saved = 'zh-Hans';
+    savePreference(key, saved);
+  }
   const initial = buttons.some(button => button.value === saved) ? saved : 'auto';
   function markSelected(value) {
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === value));

@@ -9,12 +9,8 @@ export function resolveLocale(preferences, choice = 'auto') {
     try { [tag] = Intl.getCanonicalLocales(preference); }
     catch { continue; }
 
-    const [base, scriptOrRegion] = tag.split('-');
-    let language = base;
-    if (base === 'zh') {
-      const traditional = ['Hant', 'TW', 'HK', 'MO'].includes(scriptOrRegion);
-      language = traditional ? 'zh-Hant' : 'zh-Hans';
-    }
+    const [base] = tag.split('-');
+    const language = base === 'zh' ? 'zh-Hans' : base;
     if (Object.hasOwn(translations, language) && (!manual || choice === language)) return { language, tag };
   }
   const fallback = manual ? choice : 'en';
