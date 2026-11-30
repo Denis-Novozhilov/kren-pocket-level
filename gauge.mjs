@@ -7,13 +7,15 @@ const palettes = {
     face: ['#2b3525', '#232c1f', '#1c231a'], rim: '#536046', ring: '#43503c',
     outerRing: '#55644b', tick: '#56624b', mediumTick: '#718562', majorTick: '#92a780',
     axis: '#758268', accent: '#c5f76a', label: '#b1bf9f', target: '#c6e89e', halo: '#7a946255',
-    idle: '#5b6b4c', bubbleRim: '#e4ffb9', shadow: '#adff5f70',
+    idle: '#5b6b4c', bubbleFill: ['#f4ffd4', '#dbff94', '#b2eb62', '#7aae41'],
+    bubbleRim: '#e4ffb9', glint: '#f4ffcf', shadow: '#adff5f70',
   },
   light: {
     face: ['#fafdf5', '#eaf2df', '#dce8d1'], rim: '#92a484', ring: '#b3c4a4',
     outerRing: '#92aa7e', tick: '#9aac8c', mediumTick: '#7a916a', majorTick: '#547247',
     axis: '#6b845c', accent: '#447526', label: '#3e5734', target: '#41662b', halo: '#68865480',
-    idle: '#758e64', bubbleRim: '#567e2e', shadow: '#51852242',
+    idle: '#758e64', bubbleFill: ['#719348', '#41632a', '#294319', '#213a16'],
+    bubbleRim: '#233c16', glint: '#91b761', shadow: '#41662642',
   },
 };
 
@@ -68,10 +70,12 @@ export function createGauge(canvas) {
     }
     ctx.save();ctx.shadowColor=palette.shadow;ctx.shadowBlur=10;
     const glow=ctx.createRadialGradient(x-5,y-7,1,x,y,15);
-    glow.addColorStop(0,'#f4ffd4');glow.addColorStop(.28,'#dbff94');glow.addColorStop(.73,'#b2eb62');glow.addColorStop(1,'#7aae41');
+    const [highlight, midtone, body, edge] = palette.bubbleFill;
+    glow.addColorStop(0,highlight); glow.addColorStop(.28,midtone);
+    glow.addColorStop(.73,body); glow.addColorStop(1,edge);
     circle(ctx,x,y,14,glow,1,true);ctx.restore();
     circle(ctx,x,y,14,palette.bubbleRim,1.35);
-    ctx.beginPath();ctx.arc(x,y,10.5,3.55,4.85);ctx.strokeStyle='#f4ffcf';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y,10.5,3.55,4.85);ctx.strokeStyle=palette.glint;ctx.lineWidth=1.6;ctx.stroke();
   }
   function paint() {
     const rect=canvas.getBoundingClientRect();

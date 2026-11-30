@@ -26,8 +26,7 @@ const realZero=loadZero();
 let demoZero=zero(), demoRaw=demoPoint(3.4,1.6), dragAxis=null;
 let mode='plane', status='idle', raw=null, permissionGranted=false;
 let receivedOrientation=false, readTimer=0, requestId=0, lastFeedback='', feedbackTimer=0;
-const READING_INTERVAL_MS = 100;
-let readingTimer = null, lastReadingAt = -Infinity;
+let readingFrame = null;
 let installPrompt=null, sourceBeforeDemo='idle';
 const orientationAPI=window.DeviceOrientationEvent;
 const motionAPI=window.DeviceMotionEvent;
@@ -66,9 +65,6 @@ function reading(frame){
   return planeReading(point,reference().plane,frame.angle);
 }
 function renderReading(){
-  clearTimeout(readingTimer);
-  readingTimer = null;
-  lastReadingAt = performance.now();
   const frame=screenFrame(), val=reading(frame), plane=mode!=='edge';
   const good=!!val && Math.abs(val.tilt)<=.5;
   $('angle').textContent=val?(plane?format(val.tilt):signed(val.tilt)):'—';
@@ -81,12 +77,19 @@ function renderReading(){
   vials.update(mode, frame.portrait, val);
   if (!canvas.hidden) gauge.update(val);
 }
-// Render the latest sample at the deadline, even if the sensor has since gone quiet.
+// Sensor events can arrive between paints. Draw their latest sample in the next frame.
 function scheduleReading() {
-  if (document.hidden || readingTimer !== null) return;
-  const remaining = READING_INTERVAL_MS - (performance.now() - lastReadingAt);
-  if (remaining <= 0) renderReading();
-  else readingTimer = setTimeout(renderReading, Math.ceil(remaining));
+  if (document.hidden || readingFrame !== null) return;
+  readingFrame = requestAnimationFrame(() => {
+    readingFrame = null;
+    renderReading();
+  });
+}
+function cancelScheduledReading() {
+  if (readingFrame !== null) {
+    cancelAnimationFrame(readingFrame);
+    readingFrame = null;
+  }
 }
 function sync(){
   const isDemo=status==='demo', measuring=isDemo||status==='live', plane=mode!=='edge';
@@ -121,6 +124,7 @@ function sync(){
     face.removeAttribute('role');
     face.removeAttribute('aria-label');
   }
+  cancelScheduledReading();
   renderReading();
 }
 function feedback(text){
@@ -253,8 +257,7 @@ $('primary').addEventListener('click',()=>{
 function resume(){if(status!=='demo' && status!=='denied' && status!=='requesting')connect();}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
-    clearTimeout(readingTimer);
-    readingTimer = null;
+    cancelScheduledReading();
     if(status!=='demo'){detach();raw=null;}
   } else if(status==='demo') scheduleReading();
   else resume();
