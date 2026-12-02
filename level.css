@@ -92,8 +92,7 @@ dialog { background:#20251e; color:var(--white); width:min(92vw,420px); max-heig
 dialog::backdrop { background:#080b08bd; }
 .dialog-top { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:12px; }
 .dialog-top h2 { font-size:1.35rem; letter-spacing:-.035em; }
-.language-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.language-options button[value="auto"] { grid-column:1 / -1; }
+.language-options { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
 .language-options button {
   display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:46px;
   padding:8px 12px; background:transparent; border:1px solid var(--line); border-radius:9px;

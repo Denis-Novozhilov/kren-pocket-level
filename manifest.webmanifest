@@ -1,16 +1,16 @@
 {
   "id": "./?app=kren-dev",
-  "name": "Kren Dev 0.0.7",
-  "short_name": "Kren Dev 0.0.7",
+  "name": "Kren Dev 0.0.8",
+  "short_name": "Kren Dev 0.0.8",
   "name_localized": {
-    "en": "Kren Dev 0.0.7", "es": "Kren Dev 0.0.7", "ru": "Крен Dev 0.0.7",
-    "be": "Крэн Dev 0.0.7", "uk": "Крен Dev 0.0.7", "fr": "Kren Dev 0.0.7",
-    "de": "Kren Dev 0.0.7", "zh": "Kren Dev 0.0.7", "ja": "Kren Dev 0.0.7", "ko": "Kren Dev 0.0.7"
+    "en": "Kren Dev 0.0.8", "es": "Kren Dev 0.0.8", "ru": "Крен Dev 0.0.8",
+    "be": "Крэн Dev 0.0.8", "uk": "Крен Dev 0.0.8", "fr": "Kren Dev 0.0.8",
+    "de": "Kren Dev 0.0.8", "zh": "Kren Dev 0.0.8", "ja": "Kren Dev 0.0.8", "ko": "Kren Dev 0.0.8"
   },
   "short_name_localized": {
-    "en": "Kren Dev 0.0.7", "es": "Kren Dev 0.0.7", "ru": "Крен Dev 0.0.7",
-    "be": "Крэн Dev 0.0.7", "uk": "Крен Dev 0.0.7", "fr": "Kren Dev 0.0.7",
-    "de": "Kren Dev 0.0.7", "zh": "Kren Dev 0.0.7", "ja": "Kren Dev 0.0.7", "ko": "Kren Dev 0.0.7"
+    "en": "Kren Dev 0.0.8", "es": "Kren Dev 0.0.8", "ru": "Крен Dev 0.0.8",
+    "be": "Крэн Dev 0.0.8", "uk": "Крен Dev 0.0.8", "fr": "Kren Dev 0.0.8",
+    "de": "Kren Dev 0.0.8", "zh": "Kren Dev 0.0.8", "ja": "Kren Dev 0.0.8", "ko": "Kren Dev 0.0.8"
   },
   "description": "Measure the tilt of a surface or an edge with your phone’s sensors.",
   "lang": "en",

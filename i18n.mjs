@@ -2,7 +2,6 @@ import { LEVEL_TOLERANCE } from './geometry.mjs';
 import { translations } from './translations.mjs';
 
 export function resolveLocale(preferences, choice = 'auto') {
-  const manual = Object.hasOwn(translations, choice);
   for (const preference of preferences) {
     if (typeof preference !== 'string' || !preference) continue;
     let tag;
@@ -11,10 +10,11 @@ export function resolveLocale(preferences, choice = 'auto') {
 
     const [base] = tag.split('-');
     const language = base === 'zh' ? 'zh-Hans' : base;
-    if (Object.hasOwn(translations, language) && (!manual || choice === language)) return { language, tag };
+    if (Object.hasOwn(translations, language) && (choice !== 'en' || language === 'en')) return { language, tag };
+    // An unsupported device language uses English, regardless of secondary preferences.
+    break;
   }
-  const fallback = manual ? choice : 'en';
-  return { language: fallback, tag: fallback };
+  return { language: 'en', tag: 'en' };
 }
 
 export let strings = translations.en;
@@ -28,7 +28,12 @@ export function setTextKey(element, key) {
 }
 
 export function localizePage(choice) {
-  const { language, tag } = resolveLocale([...(navigator.languages || []), navigator.language], choice);
+  const preferences = [...(navigator.languages || []), navigator.language];
+  const device = resolveLocale(preferences);
+  const { language, tag } = choice === 'en' ? resolveLocale(preferences, 'en') : device;
+  const deviceName = document.getElementById('device-language-name');
+  deviceName.textContent = translations[device.language].nativeName;
+  deviceName.lang = device.language;
   angleFormat = new Intl.NumberFormat(tag, {
     minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
   });

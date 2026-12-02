@@ -11,12 +11,9 @@ function savePreference(key, value) {
 export function setupLanguagePicker(form, onChange) {
   const key = 'kren-dev-language';
   const buttons = [...form.querySelectorAll('button[value]')];
-  let saved = readPreference(key);
-  if (saved === 'zh-Hant') {
-    saved = 'zh-Hans';
-    savePreference(key, saved);
-  }
-  const initial = buttons.some(button => button.value === saved) ? saved : 'auto';
+  const saved = readPreference(key);
+  const initial = saved === 'en' ? 'en' : 'auto';
+  if (saved !== null && saved !== initial) savePreference(key, initial);
   function markSelected(value) {
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.value === value));
   }
@@ -52,6 +49,24 @@ export function setupTheme(button, redraw) {
   });
 }
 
+// A visible page can lose focus, and pagehide can precede visibilitychange.
+export function observeForeground(onChange) {
+  let pageOpen = true;
+  let previous;
+  function update(focused = document.hasFocus()) {
+    const active = pageOpen && focused && !document.hidden;
+    if (active === previous) return;
+    previous = active;
+    onChange(active);
+  }
+  window.addEventListener('blur', () => update(false));
+  window.addEventListener('focus', () => update(true));
+  document.addEventListener('visibilitychange', () => update());
+  window.addEventListener('pagehide', () => { pageOpen = false; update(); });
+  window.addEventListener('pageshow', () => { pageOpen = true; update(); });
+  update();
+}
+
 export function setupScreenWakeLock(input, status) {
   if (typeof navigator.wakeLock?.request !== 'function') {
     input.checked = false;
@@ -62,13 +77,12 @@ export function setupScreenWakeLock(input, status) {
 
   const key = 'kren-dev-keep-awake';
   input.checked = readPreference(key) !== 'off';
-  let pageOpen = true;
-  let focused = document.hasFocus();
+  let foreground = false;
   let sentinel = null;
   let updates = Promise.resolve();
 
   function wanted() {
-    return input.checked && pageOpen && focused && document.visibilityState === 'visible';
+    return input.checked && foreground;
   }
 
   async function updateLock() {
@@ -102,10 +116,8 @@ export function setupScreenWakeLock(input, status) {
     savePreference(key, input.checked ? 'on' : 'off');
     sync();
   });
-  document.addEventListener('visibilitychange', () => { focused = document.hasFocus(); sync(); });
-  window.addEventListener('focus', () => { focused = true; sync(); });
-  window.addEventListener('blur', () => { focused = false; sync(); });
-  window.addEventListener('pagehide', () => { pageOpen = false; sync(); });
-  window.addEventListener('pageshow', () => { pageOpen = true; focused = document.hasFocus(); sync(); });
-  sync();
+  return active => {
+    foreground = active;
+    sync();
+  };
 }

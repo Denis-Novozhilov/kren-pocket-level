@@ -1,7 +1,7 @@
 import { fromOrientation, fromMotion, planeReading, longEdge, edgeReading, demoPoint, toScreen, LIMIT, LEVEL_TOLERANCE, clamp } from './geometry.mjs';
 import { createGauge } from './gauge.mjs';
 import { createVials } from './vials.mjs';
-import { setupLanguagePicker, setupTheme, setupScreenWakeLock } from './preferences.mjs';
+import { setupLanguagePicker, setupTheme, setupScreenWakeLock, observeForeground } from './preferences.mjs';
 import { strings, angleFormat, localizePage, setTextKey } from './i18n.mjs';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +13,7 @@ let languageChoice = setupLanguagePicker(languageOptions, value => {
 localizePage(languageChoice);
 const canvas = $('dial'), gauge = createGauge(canvas);
 setupTheme($('theme'), gauge.redraw);
-setupScreenWakeLock($('keep-awake'), $('wake-status'));
+const setWakeLockForeground = setupScreenWakeLock($('keep-awake'), $('wake-status'));
 const face = $('gauge-face'), vials = createVials($('vials'));
 const portraitViewport = matchMedia('(orientation: portrait)');
 const modeButtons = [...document.querySelectorAll('[data-mode]')];
@@ -34,6 +34,7 @@ let demoZero=zero(), demoRaw=demoPoint(3.4,1.6), dragAxis=null;
 let mode='plane', status='idle', raw=null, permissionGranted=false;
 let receivedOrientation=false, readTimer=0, requestId=0, lastFeedback='', feedbackTimer=0;
 let readingFrame = null;
+let foreground = false;
 let installPrompt=null, sourceBeforeDemo='idle';
 const orientationAPI=window.DeviceOrientationEvent;
 const motionAPI=window.DeviceMotionEvent;
@@ -43,11 +44,11 @@ const canListen=!!orientationAPI||canUseMotion||('ondeviceorientation' in window
 const format=value=>angleFormat.format(Math.abs(value)<.05?0:Math.abs(value));
 const signed=value=>(Math.abs(value)<.05?'':value<0?'−':'+')+format(value);
 const staleReasons={
-  idle:'reasonIdle', waiting:'reasonWaiting', requesting:'reasonRequesting',
+  idle:'reasonIdle', paused:'reasonPaused', waiting:'reasonWaiting', requesting:'reasonRequesting',
   empty:'reasonEmpty', denied:'reasonDenied', missing:'reasonMissing', insecure:'reasonInsecure'
 };
 const statusLabels={
-  idle:'statusIdle',waiting:'statusWaiting',requesting:'statusRequesting',empty:'statusEmpty',
+  idle:'statusIdle',paused:'statusPaused',waiting:'statusWaiting',requesting:'statusRequesting',empty:'statusEmpty',
   missing:'statusMissing',insecure:'statusNoAccess',denied:'statusNoAccess',live:'statusLive',demo:'statusDemo'
 };
 const placementKeys = { plane:'placePlane', edge:'placeEdge', dual:'placeDual' };
@@ -87,7 +88,7 @@ function renderReading(){
 }
 // Sensor events can arrive between paints. Draw their latest sample in the next frame.
 function scheduleReading() {
-  if (document.hidden || readingFrame !== null) return;
+  if (!foreground || document.hidden || readingFrame !== null) return;
   readingFrame = requestAnimationFrame(() => {
     readingFrame = null;
     renderReading();
@@ -111,11 +112,11 @@ function sync(){
   $('y-label').firstElementChild.hidden=!plane;
   $('x-name').textContent=plane?strings.across:strings.horizontal;
   $('y-name').textContent=plane?strings.along:strings.vertical;
-  const busy=status==='waiting'||status==='requesting';
+  const paused=status==='paused', busy=status==='waiting'||status==='requesting';
   const needsHelp=['missing','empty','denied','insecure'].includes(status);
-  $('primary').lastElementChild.textContent=measuring?strings.setZero:busy?strings.connecting:needsHelp?strings.sensorHelp:strings.enableSensor;
-  $('primary-icon').setAttribute('href',measuring?'#target-icon':needsHelp?'#help-icon':'#sensor-icon');
-  $('primary').disabled=busy;
+  $('primary').lastElementChild.textContent=(measuring||paused)?strings.setZero:busy?strings.connecting:needsHelp?strings.sensorHelp:strings.enableSensor;
+  $('primary-icon').setAttribute('href',(measuring||paused)?'#target-icon':needsHelp?'#help-icon':'#sensor-icon');
+  $('primary').disabled=busy||paused;
   $('reset').hidden=!measuring||reference()[zeroKey()]===null;
   $('demo').hidden=!needsHelp;
   $('exit-demo').hidden=!isDemo;
@@ -148,7 +149,7 @@ function calibrate(){
   saveReference();feedback('zeroSet');sync();
 }
 function accept(point){
-  if(!point||document.hidden||status==='demo')return;
+  if(!point||!foreground||document.hidden||status==='demo')return;
   raw=point;
   if(status!=='live'){clearTimeout(readTimer);status='live';sync();}else scheduleReading();
 }
@@ -159,15 +160,20 @@ function onOrientation(e){
 function onMotion(e){if(!receivedOrientation)accept(fromMotion(e.accelerationIncludingGravity));}
 function detach(){
   clearTimeout(readTimer);
+  cancelScheduledReading();
+  receivedOrientation=false;
+  raw=null;
   window.removeEventListener('deviceorientation',onOrientation);
   window.removeEventListener('deviceorientationabsolute',onOrientation);
   window.removeEventListener('devicemotion',onMotion);
 }
 function connect(){
-  detach();raw=null;receivedOrientation=false;
+  detach();
   if(!window.isSecureContext){status='insecure';sync();return;}
   if(!canListen){status='missing';sync();return;}
   if(needsGesture&&!permissionGranted){status='idle';sync();return;}
+  // A native permission dialog can resolve while this page is in the background.
+  if(!foreground||document.hidden){status='paused';if(!document.hidden)sync();return;}
   status='waiting';sync();
   window.addEventListener('deviceorientation',onOrientation);
   window.addEventListener('deviceorientationabsolute',onOrientation);
@@ -192,7 +198,7 @@ async function enable(){
 function startDemo(){
   if(status==='demo')return;
   sourceBeforeDemo=status;
-  ++requestId;detach();feedback('');raw=null;demoZero=zero();status='demo';
+  ++requestId;detach();feedback('');demoZero=zero();status='demo';
   demoRaw=toScreen(demoPoint(3.4,1.6),-screenFrame().angle);sync();
 }
 function exitDemo(){
@@ -263,15 +269,19 @@ $('primary').addEventListener('click',()=>{
   else enable();
 });
 
-function resume(){if(status!=='demo' && status!=='denied' && status!=='requesting')connect();}
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){
-    cancelScheduledReading();
-    if(status!=='demo'){detach();raw=null;}
-  } else if(status==='demo') scheduleReading();
-  else resume();
-});
-window.addEventListener('pageshow',e=>{if(e.persisted)resume();});
+function setForeground(active) {
+  foreground = active;
+  setWakeLockForeground?.(active);
+  if (!active) {
+    detach();
+    feedback('');
+    if (status === 'live' || status === 'waiting' || status === 'empty') status = 'paused';
+    if (!document.hidden) sync();
+    return;
+  }
+  if (status === 'demo' || status === 'denied' || status === 'requesting') sync();
+  else connect();
+}
 window.addEventListener('orientationchange',scheduleReading);
 window.screen.orientation?.addEventListener('change',scheduleReading);
 window.addEventListener('resize',scheduleReading);
@@ -298,4 +308,4 @@ window.addEventListener('languagechange',refreshLanguage);
 if('serviceWorker' in navigator && window.isSecureContext){
   navigator.serviceWorker.register('./sw.js').catch(()=>{/* Online measurement is still available. */});
 }
-connect();
+observeForeground(setForeground);

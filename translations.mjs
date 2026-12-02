@@ -1,5 +1,6 @@
 export const translations = {
   "en": {
+    "nativeName": "English",
     "brand": "Kren",
     "heading": "Spirit level",
     "description": "Measure the tilt of a surface or an edge with your phone’s sensors.",
@@ -30,6 +31,7 @@ export const translations = {
     "level": "Level",
     "tilted": "Tilt detected",
     "edgeTilted": "Off horizontal",
+    "reasonPaused": "Return to the app to resume measuring",
     "reasonIdle": "Waiting for a reading",
     "reasonWaiting": "Tilt your phone slightly",
     "reasonRequesting": "Allow access in your browser",
@@ -37,6 +39,7 @@ export const translations = {
     "reasonDenied": "Sensor permission denied",
     "reasonMissing": "Open on a smartphone",
     "reasonInsecure": "The sensor requires HTTPS",
+    "statusPaused": "Paused",
     "statusIdle": "Waiting",
     "statusWaiting": "Connecting",
     "statusRequesting": "Permission",
@@ -77,6 +80,7 @@ export const translations = {
     "noScript": "Enable JavaScript in your browser to measure tilt."
   },
   "es": {
+    "nativeName": "Español",
     "brand": "Kren",
     "heading": "Nivel de burbuja",
     "description": "Mide la inclinación de una superficie o de un canto con los sensores del teléfono.",
@@ -107,6 +111,7 @@ export const translations = {
     "level": "Nivelado",
     "tilted": "Hay inclinación",
     "edgeTilted": "Desviación de la horizontal",
+    "reasonPaused": "Vuelve a la aplicación para reanudar la medición",
     "reasonIdle": "Esperando una lectura",
     "reasonWaiting": "Inclina un poco el teléfono",
     "reasonRequesting": "Permite el acceso en el navegador",
@@ -114,6 +119,7 @@ export const translations = {
     "reasonDenied": "Acceso al sensor denegado",
     "reasonMissing": "Ábrelo en un teléfono",
     "reasonInsecure": "El sensor requiere HTTPS",
+    "statusPaused": "En pausa",
     "statusIdle": "En espera",
     "statusWaiting": "Conectando",
     "statusRequesting": "Permiso",
@@ -154,6 +160,7 @@ export const translations = {
     "noScript": "Activa JavaScript en el navegador para medir la inclinación."
   },
   "ru": {
+    "nativeName": "Русский",
     "brand": "Крен",
     "heading": "Строительный уровень",
     "description": "Карманный строительный уровень. Измеряйте наклон поверхности или ребра с помощью датчиков телефона.",
@@ -184,6 +191,7 @@ export const translations = {
     "level": "Ровно",
     "tilted": "Есть наклон",
     "edgeTilted": "Отклонение от горизонтали",
+    "reasonPaused": "Вернитесь в приложение, чтобы продолжить измерение",
     "reasonIdle": "Ожидание показаний",
     "reasonWaiting": "Слегка наклоните телефон",
     "reasonRequesting": "Разрешите доступ в браузере",
@@ -191,6 +199,7 @@ export const translations = {
     "reasonDenied": "Доступ к датчику закрыт",
     "reasonMissing": "Откройте на смартфоне",
     "reasonInsecure": "Для датчика нужен HTTPS",
+    "statusPaused": "Пауза",
     "statusIdle": "Ожидание",
     "statusWaiting": "Подключение",
     "statusRequesting": "Разрешение",
@@ -231,6 +240,7 @@ export const translations = {
     "noScript": "Включите JavaScript в браузере, чтобы измерять наклон телефона."
   },
   "be": {
+    "nativeName": "Беларуская",
     "brand": "Крэн",
     "heading": "Будаўнічы ўзровень",
     "description": "Вымярайце нахіл паверхні або рабра з дапамогай датчыкаў тэлефона.",
@@ -261,6 +271,7 @@ export const translations = {
     "level": "Роўна",
     "tilted": "Ёсць нахіл",
     "edgeTilted": "Адхіленне ад гарызанталі",
+    "reasonPaused": "Вярніцеся ў праграму, каб працягнуць вымярэнне",
     "reasonIdle": "Чакаем паказанняў",
     "reasonWaiting": "Злёгку нахіліце тэлефон",
     "reasonRequesting": "Дазвольце доступ у браўзеры",
@@ -268,6 +279,7 @@ export const translations = {
     "reasonDenied": "Доступ да датчыка забаронены",
     "reasonMissing": "Адкрыйце на смартфоне",
     "reasonInsecure": "Для доступу да датчыка патрэбны HTTPS",
+    "statusPaused": "Паўза",
     "statusIdle": "Чаканне",
     "statusWaiting": "Падключэнне",
     "statusRequesting": "Дазвол",
@@ -308,6 +320,7 @@ export const translations = {
     "noScript": "Уключыце JavaScript у браўзеры, каб вымяраць нахіл."
   },
   "uk": {
+    "nativeName": "Українська",
     "brand": "Крен",
     "heading": "Будівельний рівень",
     "description": "Вимірюйте нахил поверхні або ребра за допомогою датчиків телефона.",
@@ -338,6 +351,7 @@ export const translations = {
     "level": "Рівно",
     "tilted": "Є нахил",
     "edgeTilted": "Відхилення від горизонталі",
+    "reasonPaused": "Поверніться до застосунку, щоб продовжити вимірювання",
     "reasonIdle": "Очікуємо на покази",
     "reasonWaiting": "Злегка нахиліть телефон",
     "reasonRequesting": "Дозвольте доступ у браузері",
@@ -345,6 +359,7 @@ export const translations = {
     "reasonDenied": "Доступ до датчика заборонено",
     "reasonMissing": "Відкрийте на смартфоні",
     "reasonInsecure": "Для доступу до датчика потрібен HTTPS",
+    "statusPaused": "Пауза",
     "statusIdle": "Очікування",
     "statusWaiting": "Підключення",
     "statusRequesting": "Дозвіл",
@@ -385,6 +400,7 @@ export const translations = {
     "noScript": "Увімкніть JavaScript у браузері, щоб вимірювати нахил."
   },
   "fr": {
+    "nativeName": "Français",
     "brand": "Kren",
     "heading": "Niveau à bulle",
     "description": "Mesurez l’inclinaison d’une surface ou d’un bord avec les capteurs de votre téléphone.",
@@ -415,6 +431,7 @@ export const translations = {
     "level": "De niveau",
     "tilted": "Inclinaison détectée",
     "edgeTilted": "Écart à l’horizontale",
+    "reasonPaused": "Revenez dans l’application pour reprendre la mesure",
     "reasonIdle": "En attente d’une mesure",
     "reasonWaiting": "Inclinez légèrement le téléphone",
     "reasonRequesting": "Autorisez l’accès dans le navigateur",
@@ -422,6 +439,7 @@ export const translations = {
     "reasonDenied": "Accès au capteur refusé",
     "reasonMissing": "À ouvrir sur un smartphone",
     "reasonInsecure": "Le capteur nécessite HTTPS",
+    "statusPaused": "En pause",
     "statusIdle": "En attente",
     "statusWaiting": "Connexion",
     "statusRequesting": "Autorisation",
@@ -462,6 +480,7 @@ export const translations = {
     "noScript": "Activez JavaScript dans votre navigateur pour mesurer l’inclinaison."
   },
   "de": {
+    "nativeName": "Deutsch",
     "brand": "Kren",
     "heading": "Wasserwaage",
     "description": "Mit den Sensoren deines Handys misst du die Neigung einer Fläche oder Kante.",
@@ -492,6 +511,7 @@ export const translations = {
     "level": "Waagerecht",
     "tilted": "Geneigt",
     "edgeTilted": "Abweichung von der Waagerechten",
+    "reasonPaused": "Kehre zur App zurück, um die Messung fortzusetzen",
     "reasonIdle": "Warten auf Messwerte",
     "reasonWaiting": "Neige das Handy leicht",
     "reasonRequesting": "Erlaube den Zugriff im Browser",
@@ -499,6 +519,7 @@ export const translations = {
     "reasonDenied": "Sensorzugriff verweigert",
     "reasonMissing": "Auf einem Smartphone öffnen",
     "reasonInsecure": "Der Sensor erfordert HTTPS",
+    "statusPaused": "Pausiert",
     "statusIdle": "Wartet",
     "statusWaiting": "Verbindet",
     "statusRequesting": "Freigabe",
@@ -539,6 +560,7 @@ export const translations = {
     "noScript": "Aktiviere JavaScript in deinem Browser, um die Neigung zu messen."
   },
   "zh-Hans": {
+    "nativeName": "简体中文",
     "brand": "Kren",
     "heading": "气泡水平仪",
     "description": "用手机的传感器测量平面或边缘的倾斜角度。",
@@ -569,6 +591,7 @@ export const translations = {
     "level": "水平",
     "tilted": "有倾斜",
     "edgeTilted": "偏离水平",
+    "reasonPaused": "返回应用即可继续测量",
     "reasonIdle": "等待测量数据",
     "reasonWaiting": "请轻轻倾斜手机",
     "reasonRequesting": "请在浏览器中允许访问",
@@ -576,6 +599,7 @@ export const translations = {
     "reasonDenied": "传感器访问被拒绝",
     "reasonMissing": "请在智能手机上打开",
     "reasonInsecure": "使用传感器需要 HTTPS",
+    "statusPaused": "已暂停",
     "statusIdle": "等待中",
     "statusWaiting": "连接中",
     "statusRequesting": "请求授权",
@@ -616,6 +640,7 @@ export const translations = {
     "noScript": "请在浏览器中启用 JavaScript 以测量倾斜角度。"
   },
   "ja": {
+    "nativeName": "日本語",
     "brand": "Kren",
     "heading": "水準器",
     "description": "スマートフォンのセンサーで、面や縁の傾きを測ります。",
@@ -646,6 +671,7 @@ export const translations = {
     "level": "水平",
     "tilted": "傾きあり",
     "edgeTilted": "水平からのずれ",
+    "reasonPaused": "アプリに戻ると測定を再開します",
     "reasonIdle": "測定値を待っています",
     "reasonWaiting": "スマートフォンを少し傾けてください",
     "reasonRequesting": "ブラウザでアクセスを許可してください",
@@ -653,6 +679,7 @@ export const translations = {
     "reasonDenied": "センサーへのアクセスが拒否されました",
     "reasonMissing": "スマートフォンで開いてください",
     "reasonInsecure": "センサーの利用には HTTPS が必要です",
+    "statusPaused": "一時停止中",
     "statusIdle": "待機中",
     "statusWaiting": "接続中",
     "statusRequesting": "許可待ち",
@@ -693,6 +720,7 @@ export const translations = {
     "noScript": "傾きを測るにはブラウザで JavaScript を有効にしてください。"
   },
   "ko": {
+    "nativeName": "한국어",
     "brand": "Kren",
     "heading": "수평계",
     "description": "휴대전화 센서로 표면이나 모서리의 기울기를 측정하세요.",
@@ -723,6 +751,7 @@ export const translations = {
     "level": "수평",
     "tilted": "기울어짐",
     "edgeTilted": "수평에서 벗어남",
+    "reasonPaused": "앱으로 돌아오면 측정이 다시 시작됩니다",
     "reasonIdle": "측정값을 기다리는 중",
     "reasonWaiting": "휴대전화를 살짝 기울이세요",
     "reasonRequesting": "브라우저에서 접근을 허용하세요",
@@ -730,6 +759,7 @@ export const translations = {
     "reasonDenied": "센서 접근이 거부되었습니다",
     "reasonMissing": "스마트폰에서 열어 주세요",
     "reasonInsecure": "센서를 사용하려면 HTTPS가 필요합니다",
+    "statusPaused": "일시 정지",
     "statusIdle": "대기 중",
     "statusWaiting": "연결 중",
     "statusRequesting": "권한 요청",
