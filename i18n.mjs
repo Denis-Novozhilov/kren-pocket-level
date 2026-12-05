@@ -40,6 +40,9 @@ export function localizePage(choice) {
   const catalog = translations[language];
   strings = { ...catalog, guidePlane: catalog.guidePlane.replace('{angle}', angleFormat.format(LEVEL_TOLERANCE) + '°') };
   document.documentElement.lang = language;
+  const languageName = document.getElementById('language-name');
+  languageName.textContent = catalog.nativeName;
+  languageName.lang = language;
 
   for (const element of document.querySelectorAll('[data-i18n]')) {
     element.textContent = strings[element.dataset.i18n];

@@ -1,121 +1,128 @@
-import { LIMIT } from './geometry.mjs';
+import { LEVEL_TOLERANCE, LIMIT } from './geometry.mjs';
 
-const SIZE = 360, C = SIZE / 2, TRACK = 101;
+const SIZE = 360;
+const CENTER = SIZE / 2;
+const TRACK = 132;
+const BUBBLE_RADIUS = 30;
+const RIM_RADIUS = 168;
+const TARGET_RADIUS = BUBBLE_RADIUS + TRACK * LEVEL_TOLERANCE / LIMIT;
 const TAU = 2 * Math.PI;
-const palettes = {
-  dark: {
-    face: ['#2b3525', '#232c1f', '#1c231a'], rim: '#536046', ring: '#43503c',
-    outerRing: '#55644b', tick: '#56624b', mediumTick: '#718562', majorTick: '#92a780',
-    axis: '#758268', accent: '#c5f76a', label: '#b1bf9f', target: '#c6e89e', halo: '#7a946255',
-    idle: '#5b6b4c',
-  },
-  light: {
-    face: ['#fafdf5', '#eaf2df', '#dce8d1'], rim: '#92a484', ring: '#b3c4a4',
-    outerRing: '#92aa7e', tick: '#9aac8c', mediumTick: '#7a916a', majorTick: '#547247',
-    axis: '#6b845c', accent: '#447526', label: '#3e5734', target: '#41662b', halo: '#68865480',
-    idle: '#758e64',
-  },
-};
+
+function circle(ctx, x, y, radius, color, width = 1, fill = false) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, TAU);
+  if (fill) {
+    ctx.fillStyle = color;
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+}
+
+function line(ctx, x1, y1, x2, y2, color, width = 1) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function drawFace(ctx, colors) {
+  circle(ctx, CENTER, CENTER, RIM_RADIUS, colors['dial-face'], 1, true);
+  circle(ctx, CENTER, CENTER, RIM_RADIUS, colors.rim, 2);
+  circle(ctx, CENTER, CENTER, 144, colors.crosshair);
+  line(ctx, 0, CENTER, SIZE, CENTER, colors.crosshair);
+  line(ctx, CENTER, 0, CENTER, SIZE, colors.crosshair);
+
+  for (let degrees = 0; degrees < 360; degrees += 3) {
+    const rad = degrees * Math.PI / 180;
+    const major = degrees % 45 === 0;
+    const inner = major ? 152 : degrees % 15 === 0 ? 158 : 162;
+    const x = Math.sin(rad);
+    const y = -Math.cos(rad);
+    line(ctx, CENTER + inner * x, CENTER + inner * y,
+      CENTER + RIM_RADIUS * x, CENTER + RIM_RADIUS * y, colors.tick, major ? 2 : 1);
+  }
+
+  ctx.fillStyle = colors.numeral;
+  ctx.font = '600 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Y+', CENTER + 14, 49);
+  ctx.fillText('Y−', CENTER + 14, SIZE - 49);
+  ctx.fillText('X−', 51, CENTER - 10);
+  ctx.fillText('X+', SIZE - 51, CENTER - 10);
+  circle(ctx, CENTER, CENTER, TARGET_RADIUS, colors.rim, 1.5);
+}
+
+function drawBubble(ctx, x, y, colors) {
+  const gradient = ctx.createLinearGradient(x, y - BUBBLE_RADIUS, x, y + BUBBLE_RADIUS);
+  gradient.addColorStop(0, colors['bubble-top']);
+  gradient.addColorStop(.55, colors['bubble-mid']);
+  gradient.addColorStop(1, colors['bubble-bottom']);
+  circle(ctx, x, y, BUBBLE_RADIUS, gradient, 1, true);
+  circle(ctx, x, y, BUBBLE_RADIUS, colors['bubble-rim'], 1.8);
+  ctx.beginPath();
+  ctx.ellipse(x - 6, y - 12, 10, 4, -.1, 0, TAU);
+  ctx.fillStyle = colors['bubble-glint'];
+  ctx.fill();
+}
 
 export function createGauge(canvas) {
   const ctx = canvas.getContext('2d');
-  let state = { x:0, y:0, active:false };
-  const base = document.createElement('canvas');
-  let baseSize = 0, basePalette = null, bubbleColors;
+  const face = document.createElement('canvas');
+  let colors, cachedTheme, cachedSize = 0, reading = null;
 
-  function line(g, x1, y1, x2, y2, color, width = 1) {
-    g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.strokeStyle=color; g.lineWidth=width; g.stroke();
-  }
-  function circle(g, x, y, r, color, width = 1, fill = false) {
-    g.beginPath(); g.arc(x,y,r,0,TAU);
-    if (fill) { g.fillStyle=color; g.fill(); } else { g.strokeStyle=color; g.lineWidth=width; g.stroke(); }
-  }
-  function label(g, str, x, y, color, sz=10) {
-    g.fillStyle=color; g.font='500 '+sz+'px ui-monospace, monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(str,x,y);
-  }
-  function target(g, palette) {
-    const gradient = g.createRadialGradient(C-30,C-48,3,C,C,146);
-    gradient.addColorStop(0,palette.face[0]); gradient.addColorStop(.67,palette.face[1]); gradient.addColorStop(1,palette.face[2]);
-    circle(g,C,C,147,gradient,1,true);
-    circle(g,C,C,149,palette.rim,1);
-    circle(g,C,C,137,palette.ring,.7);
-    for(let i=0;i<120;i++) {
-      const a=i*TAU/120, axis=i%30===0, major=i%10===0, medium=i%5===0;
-      const r=axis?130:major?133:medium?137:140;
-      const color = axis ? palette.accent : major ? palette.majorTick : medium ? palette.mediumTick : palette.tick;
-      line(g,C+Math.sin(a)*r,C-Math.cos(a)*r,C+Math.sin(a)*145,C-Math.cos(a)*145,color,axis?2:major?1.5:1);
-    }
-    [TRACK,TRACK/2,TRACK/4].forEach((r,i)=>circle(g,C,C,r,i===0?palette.outerRing:palette.ring,.8));
-    line(g,C-128,C,C+128,C,palette.axis,.86);
-    line(g,C,C-128,C,C+128,palette.axis,.86);
-    for(let tick=-10;tick<=10;tick++){
-      if (!tick) continue;
-      const p=tick*TRACK/LIMIT, length=tick%5===0?4:2.2;
-      line(g,C+p,C-length,C+p,C+length,palette.axis,.7);
-      line(g,C-length,C+p,C+length,C+p,palette.axis,.7);
-    }
-    label(g,'Y+',C,16,palette.label,11); label(g,'Y−',C,344,palette.label,11);
-    label(g,'X−',14,C,palette.label,11); label(g,'X+',346,C,palette.label,11);
-    circle(g,C,C,18,palette.target,1.35);
-    circle(g,C,C,21,palette.halo,.8);
-  }
-  function bubble(x,y,active,palette){
-    if (!active) {
-      circle(ctx,x,y,13,palette.idle,1.25);
-      circle(ctx,x,y,8,palette.idle,.8);
-      line(ctx,x-3,y,x+3,y,palette.label); line(ctx,x,y-3,x,y+3,palette.label);
-      return;
-    }
-    ctx.save();ctx.shadowColor=bubbleColors.shadow;ctx.shadowBlur=10;
-    const glow=ctx.createRadialGradient(x-5,y-7,1,x,y,15);
-    glow.addColorStop(0,bubbleColors.highlight); glow.addColorStop(.28,bubbleColors.midtone);
-    glow.addColorStop(.73,bubbleColors.body); glow.addColorStop(1,bubbleColors.edge);
-    circle(ctx,x,y,14,glow,1,true);ctx.restore();
-    circle(ctx,x,y,14,bubbleColors.rim,1.35);
-    ctx.beginPath();ctx.arc(x,y,10.5,3.55,4.85);ctx.strokeStyle=bubbleColors.glint;ctx.lineWidth=1.6;ctx.stroke();
-  }
   function paint() {
-    const rect=canvas.getBoundingClientRect();
-    const px=Math.round(rect.width*Math.min(window.devicePixelRatio||1,3));
-    if(!px) return;
-    if(canvas.width!==px||canvas.height!==px){canvas.width=canvas.height=px;}
-    const palette = document.documentElement.dataset.theme === 'light' ? palettes.light : palettes.dark;
-    if (basePalette !== palette) {
-      const style = getComputedStyle(canvas);
-      bubbleColors = {};
-      for (const part of ['highlight','midtone','body','edge','rim','glint','shadow']) {
-        bubbleColors[part] = style.getPropertyValue('--bubble-' + part).trim();
+    const size = Math.round(canvas.getBoundingClientRect().width * Math.min(window.devicePixelRatio || 1, 3));
+    if (!size) return;
+    const theme = document.documentElement.dataset.theme;
+    if (cachedSize !== size || cachedTheme !== theme) {
+      if (!colors || cachedTheme !== theme) {
+        const style = getComputedStyle(canvas);
+        colors = {};
+        for (const token of ['dial-face', 'rim', 'tick', 'crosshair', 'numeral', 'ink',
+          'bubble-top', 'bubble-mid', 'bubble-bottom', 'bubble-rim', 'bubble-glint']) {
+          colors[token] = style.getPropertyValue('--' + token).trim();
+        }
       }
+      if (cachedSize !== size) canvas.width = canvas.height = size;
+      face.width = face.height = size;
+      const base = face.getContext('2d');
+      base.setTransform(size / SIZE, 0, 0, size / SIZE, 0, 0);
+      drawFace(base, colors);
+      cachedSize = size;
+      cachedTheme = theme;
     }
-    if(baseSize!==px || basePalette!==palette){
-      base.width=base.height=px;
-      const g=base.getContext('2d');g.setTransform(px/SIZE,0,0,px/SIZE,0,0);
-      target(g,palette);
-      baseSize=px;
-      basePalette=palette;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(face, 0, 0);
+    ctx.setTransform(size / SIZE, 0, 0, size / SIZE, 0, 0);
+    if (reading) {
+      const scale = TRACK / Math.max(LIMIT, Math.hypot(reading.plotX, reading.plotY));
+      drawBubble(ctx, CENTER + reading.plotX * scale, CENTER - reading.plotY * scale, colors);
     }
-    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,px,px);ctx.drawImage(base,0,0);
-    ctx.setTransform(px/SIZE,0,0,px/SIZE,0,0);
-    bubble(C+state.x,C-state.y,state.active,palette);
+    line(ctx, CENTER - 8, CENTER, CENTER + 8, CENTER, colors.ink, 1.25);
+    line(ctx, CENTER, CENTER - 8, CENTER, CENTER + 8, colors.ink, 1.25);
   }
-  function update(reading){
-    let x=0,y=0;
-    if(reading){
-      const magnitude=Math.hypot(reading.plotX,reading.plotY);
-      const scale=TRACK/Math.max(magnitude,LIMIT);
-      x=reading.plotX*scale;y=reading.plotY*scale;
-    }
-    state={x,y,active:Boolean(reading)};
+
+  function update(value) {
+    reading = value;
     paint();
   }
-  function position(event){
-    const bounds=canvas.getBoundingClientRect();
-    const x=((event.clientX-bounds.left)/bounds.width*SIZE-C)*LIMIT/TRACK;
-    const y=(C-(event.clientY-bounds.top)/bounds.height*SIZE)*LIMIT/TRACK;
-    const factor=Math.max(1,Math.hypot(x,y)/LIMIT);
-    return {x:x/factor,y:y/factor};
+
+  function position(event) {
+    const bounds = canvas.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width * SIZE - CENTER) * LIMIT / TRACK;
+    const y = (CENTER - (event.clientY - bounds.top) / bounds.height * SIZE) * LIMIT / TRACK;
+    const factor = Math.max(1, Math.hypot(x, y) / LIMIT);
+    return { x: x / factor, y: y / factor };
   }
-  if('ResizeObserver' in window) new ResizeObserver(paint).observe(canvas);
-  else window.addEventListener('resize',paint);
-  return {update,position,redraw:paint};
+
+  if ('ResizeObserver' in window) new ResizeObserver(paint).observe(canvas);
+  else window.addEventListener('resize', paint);
+  return { update, position, redraw: paint };
 }

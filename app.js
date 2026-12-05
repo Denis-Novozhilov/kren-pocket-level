@@ -103,6 +103,7 @@ function cancelScheduledReading() {
 function sync(){
   const isDemo=status==='demo', measuring=isDemo||status==='live', plane=mode!=='edge';
   modeButtons.forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)));
+  $('mode-title').textContent=strings[mode];
   const demoHint=mode==='dual'?'demoDualHint':'demoHint';
   $('placement').textContent=strings[isDemo?demoHint:placementKeys[mode]];
   $('sensor-state').dataset.kind=status;
@@ -118,7 +119,7 @@ function sync(){
   $('primary-icon').setAttribute('href',(measuring||paused)?'#target-icon':needsHelp?'#help-icon':'#sensor-icon');
   $('primary').disabled=busy||paused;
   $('reset').hidden=!measuring||reference()[zeroKey()]===null;
-  $('demo').hidden=!needsHelp;
+  $('demo').hidden=isDemo;
   $('exit-demo').hidden=!isDemo;
   face.classList.toggle('interactive',isDemo);
   if(isDemo){

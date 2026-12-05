@@ -1,24 +1,24 @@
 {
-  "id": "./?app=kren-dev",
-  "name": "Kren Dev 0.0.8",
-  "short_name": "Kren Dev 0.0.8",
+  "id": "./?app=kren-juice",
+  "name": "Kren 0.0.9-juice.1",
+  "short_name": "Kren 0.0.9-juice.1",
   "name_localized": {
-    "en": "Kren Dev 0.0.8", "es": "Kren Dev 0.0.8", "ru": "Крен Dev 0.0.8",
-    "be": "Крэн Dev 0.0.8", "uk": "Крен Dev 0.0.8", "fr": "Kren Dev 0.0.8",
-    "de": "Kren Dev 0.0.8", "zh": "Kren Dev 0.0.8", "ja": "Kren Dev 0.0.8", "ko": "Kren Dev 0.0.8"
+    "en": "Kren 0.0.9-juice.1", "es": "Kren 0.0.9-juice.1", "ru": "Крен 0.0.9-juice.1",
+    "be": "Крэн 0.0.9-juice.1", "uk": "Крен 0.0.9-juice.1", "fr": "Kren 0.0.9-juice.1",
+    "de": "Kren 0.0.9-juice.1", "zh": "Kren 0.0.9-juice.1", "ja": "Kren 0.0.9-juice.1", "ko": "Kren 0.0.9-juice.1"
   },
   "short_name_localized": {
-    "en": "Kren Dev 0.0.8", "es": "Kren Dev 0.0.8", "ru": "Крен Dev 0.0.8",
-    "be": "Крэн Dev 0.0.8", "uk": "Крен Dev 0.0.8", "fr": "Kren Dev 0.0.8",
-    "de": "Kren Dev 0.0.8", "zh": "Kren Dev 0.0.8", "ja": "Kren Dev 0.0.8", "ko": "Kren Dev 0.0.8"
+    "en": "Kren 0.0.9-juice.1", "es": "Kren 0.0.9-juice.1", "ru": "Крен 0.0.9-juice.1",
+    "be": "Крэн 0.0.9-juice.1", "uk": "Крен 0.0.9-juice.1", "fr": "Kren 0.0.9-juice.1",
+    "de": "Kren 0.0.9-juice.1", "zh": "Kren 0.0.9-juice.1", "ja": "Kren 0.0.9-juice.1", "ko": "Kren 0.0.9-juice.1"
   },
   "description": "Measure the tilt of a surface or an edge with your phone’s sensors.",
   "lang": "en",
-  "start_url": "./?app=kren-dev",
+  "start_url": "./?app=kren-juice",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#111410",
-  "theme_color": "#111410",
+  "background_color": "#171515",
+  "theme_color": "#171515",
   "categories": ["utilities"],
   "icons": [
     {"src":"./icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},

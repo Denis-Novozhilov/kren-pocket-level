@@ -1,6 +1,6 @@
 const ROOT = new URL('./', self.location.href);
 const PREFIX = 'kren-level-dev:' + ROOT.pathname + ':';
-const CACHE = PREFIX + '0.0.8';
+const CACHE = PREFIX + '0.0.9-juice.1';
 const INDEX = new URL('index.html', ROOT).href;
 const ASSETS = ['index.html','level.css','app.js','gauge.mjs','geometry.mjs','vials.mjs','preferences.mjs',
   'i18n.mjs','translations.mjs','manifest.webmanifest',
